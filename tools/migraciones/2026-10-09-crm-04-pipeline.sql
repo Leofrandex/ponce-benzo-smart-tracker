@@ -141,6 +141,7 @@ begin
   new.updated_at := now();
   return new;
 end $$;
+revoke execute on function public.fn_deals_before_write() from public, anon, authenticated;
 
 drop trigger if exists trg_deals_before_write on public.deals;
 create trigger trg_deals_before_write
