@@ -111,3 +111,94 @@ set local role authenticated;
 select count(*) as debe_ser_0 from public.fn_crm_buscar_clientes('farma');
 select public.fn_crm_crear_cliente('X', null, null);
 rollback;
+
+-- 4a) Siembra: un pipeline, 6 etapas (Ganado y Perdido fijas), 5 motivos.
+select s.position, s.name, s.kind from public.pipeline_stages s order by s.position;
+select name from public.lost_reasons order by position;
+
+-- 4b) Vendedor crea una oportunidad en un cliente suyo; queda historial.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+insert into public.deals (title, client_id, owner_user_id, stage_id, amount, deal_type)
+values ('Prueba', (select client_id from public.fn_my_client_ids() client_id limit 1), auth.uid(),
+        (select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1), 1500, 'linea_nueva');
+select count(*) as historial_debe_ser_1 from public.deal_stage_history where deal_id = (select deal_id from public.deals where title = 'Prueba');
+rollback;
+
+-- 4c) Vendedor en un cliente que NO atiende: debe fallar (RLS).
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Ajena', (select client_id from public.clients where client_id not in (select public.fn_my_client_ids()) limit 1),
+        auth.uid(), (select stage_id from public.pipeline_stages where kind = 'open' limit 1), 'cliente_nuevo');
+rollback;
+
+-- 4d) Ganado sin nota: debe fallar con ganado_requiere_nota.
+begin;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('G', (select client_id from public.clients limit 1), (select id from public.users where email='jleon@ponce-benzo.com'),
+        (select stage_id from public.pipeline_stages where kind = 'won'), 'cliente_nuevo');
+rollback;
+
+-- 4e) Perdido sin motivo: debe fallar con perdido_requiere_motivo.
+begin;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('P', (select client_id from public.clients limit 1), (select id from public.users where email='jleon@ponce-benzo.com'),
+        (select stage_id from public.pipeline_stages where kind = 'lost'), 'cliente_nuevo');
+rollback;
+
+-- 4f) Ganar una oportunidad de un prospecto: el cliente pasa a activo y closed_at se llena.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select set_config('t.cli', public.fn_crm_crear_cliente('Prospecto a ganar', null, null)::text, true);
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Ganar', current_setting('t.cli')::uuid, auth.uid(),
+        (select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1), 'cliente_nuevo');
+update public.deals set stage_id = (select stage_id from public.pipeline_stages where kind = 'won'), won_note = 'Contrato firmado'
+  where title = 'Ganar';
+select (closed_at is not null) as cerrado_debe_ser_true from public.deals where title = 'Ganar';
+select status as debe_ser_activo from public.clients where client_id = current_setting('t.cli')::uuid;
+select count(*) as historial_debe_ser_2 from public.deal_stage_history h join public.deals d using (deal_id) where d.title = 'Ganar';
+rollback;
+
+-- 4g) Vendedor intenta reasignar su oportunidad a otro: debe fallar (RLS with check).
+begin;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+select 'Reasignar', ca.client_id, ca.user_id,
+       (select stage_id from public.pipeline_stages where kind = 'open' limit 1), 'cliente_nuevo'
+from public.client_assignments ca join public.users u on u.id = ca.user_id
+where u.email = 'jleon@ponce-benzo.com' limit 1;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+update public.deals set owner_user_id = (select id from public.users where email='bcastro@ponce-benzo.com')
+  where title = 'Reasignar';
+rollback;
+
+-- 4h) Otro vendedor no ve la oportunidad; gerencia sí.
+begin;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+select 'Privada', ca.client_id, ca.user_id,
+       (select stage_id from public.pipeline_stages where kind = 'open' limit 1), 'cliente_nuevo'
+from public.client_assignments ca join public.users u on u.id = ca.user_id
+where u.email = 'jleon@ponce-benzo.com' limit 1;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='bcastro@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select count(*) as otro_vendedor_debe_ser_0 from public.deals where title = 'Privada';
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='raponte@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select count(*) as gerencia_debe_ser_1 from public.deals where title = 'Privada';
+rollback;
+
+-- 4i) Contacto de otro cliente en la oportunidad: debe fallar con contacto_de_otro_cliente.
+begin;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Contactos', (select client_id from public.contacts limit 1), (select id from public.users where email='dmori@ponce-benzo.com'),
+        (select stage_id from public.pipeline_stages where kind = 'open' limit 1), 'cliente_nuevo');
+insert into public.deal_contacts (deal_id, contact_id, role)
+select (select deal_id from public.deals where title = 'Contactos'), c.contact_id, 'decide'
+from public.contacts c where c.client_id <> (select client_id from public.deals where title = 'Contactos') limit 1;
+rollback;
