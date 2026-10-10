@@ -1,0 +1,77 @@
+import { normalizeText } from "../queries/taskFilters";
+import { DEAL_TYPES, type DealRow, type DealType, type Stage, type StageKind } from "./types";
+
+export interface StageColumn { stage: Stage; deals: DealRow[]; total: number }
+
+// Sin fecha de cierre va al final de la columna: lo urgente arriba.
+function byCloseDate(a: DealRow, b: DealRow): number {
+  if (a.expected_close_date === b.expected_close_date) return a.title.localeCompare(b.title, "es");
+  if (!a.expected_close_date) return 1;
+  if (!b.expected_close_date) return -1;
+  return a.expected_close_date < b.expected_close_date ? -1 : 1;
+}
+
+export function groupDealsByStage(stages: Stage[], deals: DealRow[]): StageColumn[] {
+  return [...stages]
+    .sort((a, b) => a.position - b.position)
+    .map((stage) => {
+      const ds = deals.filter((d) => d.stage_id === stage.stage_id).sort(byCloseDate);
+      const total = Math.round(ds.reduce((n, d) => n + d.amount, 0) * 100) / 100;
+      return { stage, deals: ds, total };
+    });
+}
+
+export function closeRequirement(kind: StageKind): "none" | "won_note" | "lost_reason" {
+  return kind === "won" ? "won_note" : kind === "lost" ? "lost_reason" : "none";
+}
+
+export interface DealFilters { owner: string; type: DealType | ""; q: string }
+export const EMPTY_DEAL_FILTERS: DealFilters = { owner: "", type: "", q: "" };
+
+export function parseDealParams(sp: URLSearchParams): DealFilters {
+  const type = sp.get("tipo") ?? "";
+  return {
+    owner: sp.get("vendedor") ?? "",
+    type: (DEAL_TYPES as readonly string[]).includes(type) ? (type as DealType) : "",
+    q: sp.get("q") ?? "",
+  };
+}
+
+export function serializeDealParams(f: DealFilters): string {
+  const sp = new URLSearchParams();
+  if (f.owner) sp.set("vendedor", f.owner);
+  if (f.type) sp.set("tipo", f.type);
+  if (f.q) sp.set("q", f.q);
+  return sp.toString();
+}
+
+export function filterDeals(deals: DealRow[], f: DealFilters): DealRow[] {
+  const q = normalizeText(f.q);
+  return deals.filter((d) =>
+    (!f.owner || d.owner_user_id === f.owner) &&
+    (!f.type || d.deal_type === f.type) &&
+    (!q || normalizeText(`${d.title} ${d.client_name}`).includes(q)),
+  );
+}
+
+// Sin Intl a propósito: el resultado no depende del ICU del navegador.
+export function formatUsd(n: number): string {
+  return "$" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+const DB_ERRORS: [string, string][] = [
+  ["ganado_requiere_nota", "Para marcarla como ganada escribí la nota de cierre (contrato o justificación)."],
+  ["perdido_requiere_motivo", "Para marcarla como perdida elegí un motivo."],
+  ["no_se_cambia_cliente", "Una oportunidad no puede cambiar de cliente. Creá una nueva."],
+  ["contacto_de_otro_cliente", "Ese contacto es de otro cliente."],
+  ["sucursal_de_otro_cliente", "Esa sucursal es de otro cliente."],
+  ["contacto_cliente_distinto", "La sucursal elegida es de otro cliente."],
+  ["cliente_existe", "Ese cliente ya existe. Buscalo y pedile acceso a quien lo atiende."],
+  ["nombre_vacio", "Escribí el nombre del cliente."],
+  ["sin_acceso_crm", "Tu usuario no tiene acceso a Ventas."],
+  ["row-level security", "No tenés permiso para hacer esto."],
+];
+
+export function dbErrorMessage(msg: string): string {
+  return DB_ERRORS.find(([code]) => msg.includes(code))?.[1] ?? msg;
+}
