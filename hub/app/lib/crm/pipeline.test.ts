@@ -64,3 +64,8 @@ test("dbErrorMessage traduce los códigos de la base", () => {
   assert.match(dbErrorMessage('new row violates row-level security policy for table "deals"'), /permiso/);
   assert.equal(dbErrorMessage("otro error raro"), "otro error raro");
 });
+
+test("dbErrorMessage: dueño sin acceso al cliente y sucursal sin cliente", () => {
+  assert.match(dbErrorMessage("dueno_sin_cliente"), /no atiende/);
+  assert.match(dbErrorMessage("sucursal_sin_cliente"), /no tiene cliente/);
+});

@@ -35,7 +35,10 @@ declare v_client uuid;
 begin
   if new.store_id is not null then
     select client_id into v_client from public.stores where store_id = new.store_id;
-    if new.client_id is null then
+    -- 46 sucursales viejas (todas inactivas) no tienen cliente: error claro en vez de NOT NULL.
+    if v_client is null then
+      raise exception 'sucursal_sin_cliente';
+    elsif new.client_id is null then
       new.client_id := v_client;
     elsif v_client is distinct from new.client_id then
       raise exception 'contacto_cliente_distinto';

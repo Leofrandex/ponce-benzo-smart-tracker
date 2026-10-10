@@ -66,6 +66,8 @@ const DB_ERRORS: [string, string][] = [
   ["contacto_de_otro_cliente", "Ese contacto es de otro cliente."],
   ["sucursal_de_otro_cliente", "Esa sucursal es de otro cliente."],
   ["contacto_cliente_distinto", "La sucursal elegida es de otro cliente."],
+  ["dueno_sin_cliente", "Ese vendedor no atiende este cliente. Asignale el cliente en Configuración o elegí a otro."],
+  ["sucursal_sin_cliente", "Esta sucursal no tiene cliente asignado; no se le pueden cargar contactos."],
   ["cliente_existe", "Ese cliente ya existe. Buscalo y pedile acceso a quien lo atiende."],
   ["nombre_vacio", "Escribí el nombre del cliente."],
   ["sin_acceso_crm", "Tu usuario no tiene acceso a Ventas."],

@@ -99,12 +99,26 @@ create table if not exists public.deal_stage_history (
 create index if not exists idx_deal_history_deal on public.deal_stage_history(deal_id, changed_at);
 
 -- ── Reglas de cierre ─────────────────────────────────────────
+-- SECURITY DEFINER: valida al dueño contra client_assignments y user_modules
+-- de otro usuario, que quien escribe no siempre puede leer.
 create or replace function public.fn_deals_before_write()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_kind text;
 begin
   if tg_op = 'UPDATE' and new.client_id is distinct from old.client_id then
     raise exception 'no_se_cambia_cliente';
+  end if;
+  -- El dueño tiene que poder ver el cliente; si no, la oportunidad le queda sin cliente ni contactos.
+  if (tg_op = 'INSERT' or new.owner_user_id is distinct from old.owner_user_id) and not exists (
+    select 1 from public.users u
+    where u.id = new.owner_user_id and u.active
+      and (u.role = 'admin'
+           or exists (select 1 from public.user_modules um
+                      where um.user_id = u.id and um.module = 'crm' and um.role in ('gerencia','admin'))
+           or exists (select 1 from public.client_assignments ca
+                      where ca.user_id = u.id and ca.client_id = new.client_id))
+  ) then
+    raise exception 'dueno_sin_cliente';
   end if;
   select kind into v_kind from public.pipeline_stages where stage_id = new.stage_id;
   if v_kind = 'won' and coalesce(trim(new.won_note), '') = '' then
@@ -113,11 +127,17 @@ begin
   if v_kind = 'lost' and new.lost_reason_id is null then
     raise exception 'perdido_requiere_motivo';
   end if;
+  -- Los datos de cierre los decide la base, no quien escribe: sin etapa nueva no cambian,
+  -- y la nota o el motivo de un cierre anterior no sobreviven a otro tipo de etapa.
   if v_kind = 'open' then
     new.closed_at := null;
   elsif tg_op = 'INSERT' or new.stage_id is distinct from old.stage_id then
     new.closed_at := now();
+  else
+    new.closed_at := old.closed_at;
   end if;
+  if v_kind <> 'won'  then new.won_note := null; end if;
+  if v_kind <> 'lost' then new.lost_reason_id := null; end if;
   new.updated_at := now();
   return new;
 end $$;

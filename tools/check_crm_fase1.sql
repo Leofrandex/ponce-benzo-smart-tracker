@@ -202,3 +202,31 @@ insert into public.deal_contacts (deal_id, contact_id, role)
 select (select deal_id from public.deals where title = 'Contactos'), c.contact_id, 'decide'
 from public.contacts c where c.client_id <> (select client_id from public.deals where title = 'Contactos') limit 1;
 rollback;
+
+-- 2g) Sucursal sin cliente (46 viejas, inactivas): debe fallar con sucursal_sin_cliente.
+begin;
+insert into public.contacts (store_id, full_name) select store_id, 'X' from public.stores where client_id is null limit 1;
+rollback;
+
+-- 4j) Gerencia asigna una oportunidad a un vendedor que no atiende ese cliente: debe fallar con dueno_sin_cliente.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='raponte@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Mal asignada',
+  (select client_id from public.clients where client_id not in (
+     select ca.client_id from public.client_assignments ca join public.users u on u.id = ca.user_id where u.email='jleon@ponce-benzo.com') limit 1),
+  (select id from public.users where email='jleon@ponce-benzo.com'),
+  (select stage_id from public.pipeline_stages where kind = 'open' limit 1), 'cliente_nuevo');
+rollback;
+
+-- 4k) closed_at no se edita sin cambiar de etapa; won_note se limpia al volver a una etapa abierta.
+begin;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type, won_note)
+select 'Cerrada', ca.client_id, ca.user_id, (select stage_id from public.pipeline_stages where kind = 'won'), 'cliente_nuevo', 'ok'
+from public.client_assignments ca join public.users u on u.id = ca.user_id where u.email = 'jleon@ponce-benzo.com' limit 1;
+update public.deals set closed_at = '2020-01-01' where title = 'Cerrada';
+select (closed_at::date <> '2020-01-01') as debe_ser_true from public.deals where title = 'Cerrada';
+update public.deals set stage_id = (select stage_id from public.pipeline_stages where kind = 'open' limit 1) where title = 'Cerrada';
+select won_note is null as debe_ser_true from public.deals where title = 'Cerrada';
+rollback;

@@ -48,6 +48,7 @@ export default function CrmClientePage() {
   const [contactStore, setContactStore] = useState("");
   const [newDeal, setNewDeal] = useState(false);
   const [newClient, setNewClient] = useState(false);
+  const [createdClientId, setCreatedClientId] = useState<string | undefined>();
 
   if (error) return <SectionError what="el cliente" detail={error} onRetry={refetch} />;
   if (loading) return <DetailSkeleton back="Clientes" />;
@@ -136,10 +137,10 @@ export default function CrmClientePage() {
           </div>
         )} />
       <NewDealModal open={newDeal} stages={stages ?? []} clients={allClients ?? []} users={users ?? []} canPickOwner={manager}
-        myId={profile?.id ?? ""} initialClientId={clientId} onClose={() => setNewDeal(false)}
+        myId={profile?.id ?? ""} initialClientId={createdClientId ?? clientId} onClose={() => { setNewDeal(false); setCreatedClientId(undefined); }}
         onCreated={(id) => { setNewDeal(false); deals.refetch(); router.push(`/panel/crm/oportunidades/${id}`); }}
         onNewClient={() => setNewClient(true)} />
-      <NewClientModal open={newClient} onClose={() => setNewClient(false)} onCreated={async () => { setNewClient(false); await refetchClients(); }} />
+      <NewClientModal open={newClient} onClose={() => setNewClient(false)} onCreated={async (id) => { setNewClient(false); await refetchClients(); setCreatedClientId(id); }} />
     </>
   );
 }

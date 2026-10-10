@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Select } from "@/app/components/ui/Select";
 import { createDeal } from "@/app/lib/crm/mutations";
 import { DEAL_TYPES, DEAL_TYPE_LABEL, type CrmClient, type CrmUser, type DealType, type Stage } from "@/app/lib/crm/types";
@@ -20,10 +20,16 @@ export function NewDealModal({ open, stages, clients, users, canPickOwner, myId,
   const [saving, setSaving] = useState(false);
   const titleId = useId(); const amountId = useId(); const closeId = useId();
 
+  // Se limpia solo al abrir. Crear un cliente con el modal abierto cambia initialClientId:
+  // eso elige el cliente nuevo sin borrar lo que ya se escribió.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    setTitle(""); setClientId(initialClientId ?? ""); setType(""); setAmount(""); setClose(""); setOwner(myId); setError(null);
+    if (open && !wasOpen.current) {
+      setTitle(""); setClientId(initialClientId ?? ""); setType(""); setAmount(""); setClose(""); setOwner(myId); setError(null);
+    }
+    wasOpen.current = open;
   }, [open, initialClientId, myId]);
+  useEffect(() => { if (open && initialClientId) setClientId(initialClientId); }, [open, initialClientId]);
 
   if (!open) return null;
 
