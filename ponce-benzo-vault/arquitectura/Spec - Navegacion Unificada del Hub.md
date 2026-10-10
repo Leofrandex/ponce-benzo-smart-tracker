@@ -97,17 +97,22 @@ Reemplaza a la lista actual del tracker (tarjetas → `/panel/tiendas?client=`) 
 | Cumpl. mes | paradas planificadas en rutas no especiales del mes en curso hasta ayer, sobre sucursales del cliente, cumplidas (misma regla que `fn_dash_cumplimiento`: propia o cubierta) / planificadas. "—" si no hay planificadas |
 | Oportunidades | abiertas visibles para el usuario: "N · $monto"; "—" si no hay |
 
-**Controles:** búsqueda por nombre o RIF (sin acentos, como hoy) · filtro Activos / Prospectos / Todos (por defecto Todos) · filtros Estado y Municipio (de las sucursales, como la lista actual) · botón **+ Cliente nuevo** (solo con rol de Ventas; usa `NewClientModal` existente) · filtros en la URL como el resto del hub.
+**Controles:** búsqueda por nombre o RIF (sin acentos, como hoy) · filtro Activos / Prospectos / Todos (por defecto Todos) · filtros Estado, Municipio y Vendedor (los tres de la lista actual del tracker) · botón **+ Cliente nuevo** (solo con rol de Ventas; usa `NewClientModal` existente) · filtros en la URL como el resto del hub.
+
+Con rol de Ventas y 2+ letras en la búsqueda se mantiene el bloque "De otros vendedores" de la Fase 1 (nombre + quién lo atiende, vía `fn_crm_buscar_clientes`).
 
 Clic en una fila → ficha. **Celular:** cada cliente es una tarjeta con nombre, estado, sucursales, lo atiende y oportunidades.
 
-### 5.2 Datos: nueva función `fn_clientes_resumen()`
+### 5.2 Datos: funciones `fn_clientes_resumen()` y `fn_cliente_sucursales(uuid)`
 
-Una sola llamada que devuelve una fila por cliente con todas las columnas de 5.1 (más `municipios text[]` y `estados text[]` para filtrar en el cliente).
+`fn_clientes_resumen()` devuelve una fila por cliente con todas las columnas de 5.1 (más `municipios text[]`, `estados text[]` ordenados por nº de sucursales y `atienden_ids uuid[]` para filtrar en el cliente). `fn_cliente_sucursales(p_client_id)` devuelve las sucursales activas de un cliente con su última visita (pestaña Sucursales de la ficha).
 
-- `SECURITY INVOKER`, `search_path = ''`, `STABLE`: respeta las políticas RLS existentes de `clients`, `stores`, `contacts`, `deals`, `visits`, `routes`, `client_assignments`.
-- Solo `clients.active = true`.
-- Ejecutable por `authenticated`; revocado a `anon` y `public`.
+- `SECURITY DEFINER`, `search_path = ''`, `STABLE`. **Corrección al diseño del chat:** con `SECURITY INVOKER` las columnas salían incompletas según el rol (un vendedor solo ve su propia fila de `client_assignments`, y quien no es admin del tracker no ve todas las sucursales/visitas), así que la función lee como definer y **aplica el alcance explícitamente**:
+  - Clientes: el mismo criterio que la política `clients_select` hoy, sin mercaderistas: `fn_is_admin() or fn_is_colaborador() or fn_crm_is_manager() or client_id in fn_my_client_ids()`.
+  - Oportunidades: el mismo criterio que `deals_read`: dueño = yo o gerencia/admin del CRM.
+  - Sucursales, visitas, rutas, contactos y vendedores asignados: completos para cada cliente visible (son datos agregados del cliente, igual que hoy `fn_crm_buscar_clientes` ya muestra quién atiende a cualquier cliente).
+- Solo `clients.active = true` y `stores.active = true`.
+- Ejecutables por `authenticated`; revocadas a `anon` y `public`.
 - Archivo: `tools/migraciones/2026-10-10-hub-01-clientes-resumen.sql`. **Se aplica en producción solo con OK explícito del usuario**, con verificación previa en un dry run dentro de `BEGIN … ROLLBACK`.
 
 ### 5.3 Ficha `/panel/clientes/[clientId]`
@@ -115,7 +120,7 @@ Una sola llamada que devuelve una fila por cliente con todas las columnas de 5.1
 Se mueve la ficha actual de `/panel/crm/clientes/[clientId]` y se reorganiza en pestañas:
 
 - **Encabezado:** nombre, badge de estado, RIF, canal, "Lo atiende", botón **+ Oportunidad** (solo con rol de Ventas).
-- **Sucursales** (por defecto): tarjetas con nombre, estado · municipio y última visita; enlazan a `/panel/tiendas/[storeId]`.
+- **Sucursales** (por defecto): tarjetas con nombre, estado · municipio y última visita (de `fn_cliente_sucursales`); enlazan a `/panel/tiendas/[storeId]`.
 - **Contactos:** contactos de sede y de sucursal juntos, con cargo, dónde (Sede / nombre de sucursal) y cumpleaños; alta y edición con el `ContactFormModal` actual (selector de sucursal opcional, como hoy).
 - **Oportunidades:** las visibles para el usuario (abiertas y cerradas), con etapa, dueño y monto; enlazan a la ficha de oportunidad.
 
