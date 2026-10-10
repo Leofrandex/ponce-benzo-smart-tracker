@@ -5,13 +5,14 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, LayoutDashboard, ClipboardList, Map, Building2, Store, Settings, Users, MoreHorizontal } from "lucide-react";
+import { LogOut, LayoutDashboard, ClipboardList, Map, Building2, Store, Settings, Users, MoreHorizontal, KanbanSquare, ArrowLeftRight } from "lucide-react";
 import PageTransition from "@/app/components/PageTransition";
 import { useAuth } from "@/app/lib/auth-context";
 import { canConfigure, roleLabel } from "@/app/lib/roles";
+import { MODULES, hasModule, homeFor, moduleOfPath, type ModuleKey } from "@/app/lib/modules";
 
 // En la barra inferior (< 1024px) solo caben 4 secciones fijas + "Más".
-const BOTTOM_PRIMARY = ["/panel", "/panel/tareas", "/panel/tiendas", "/panel/mapa"];
+const BOTTOM_PRIMARY_TRACKER = ["/panel", "/panel/tareas", "/panel/tiendas", "/panel/mapa"];
 const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 // Bottom sheet del menú "Más": overlay, Esc / tap fuera cierran, el foco entra
@@ -60,18 +61,32 @@ export default function PanelLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { signOut, profile } = useAuth();
+  const { signOut, profile, modules, loading } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Navegar cierra el sheet.
   useEffect(() => { setMoreOpen(false); }, [pathname]);
+
+  const currentModule = moduleOfPath(pathname);
+  // Quien solo tiene el CRM no se queda en las pantallas del tracker.
+  useEffect(() => {
+    if (!loading && currentModule === "tracker" && !hasModule(modules, "tracker") && hasModule(modules, "crm")) {
+      router.replace(homeFor(modules));
+    }
+  }, [loading, currentModule, modules, router]);
+  // El tracker sigue disponible para quien no tiene filas de módulos (como antes del CRM).
+  const canUse = (m: ModuleKey) =>
+    m === "tracker" ? hasModule(modules, "tracker") || !hasModule(modules, "crm") : hasModule(modules, m);
+  // Módulos a los que se puede saltar desde aquí (el selector solo aparece si hay alguno).
+  const otherModules = (Object.keys(MODULES) as ModuleKey[]).filter((m) => m !== currentModule && canUse(m));
 
   function handleLogout() {
     signOut();
     router.push("/");
   }
 
-  const navItems = [
+  type NavItem = { href: string; icon: typeof LayoutDashboard; label: string; match?: (p: string) => boolean };
+  const trackerItems: NavItem[] = [
     { href: "/panel",          icon: LayoutDashboard, label: "Panel"    },
     { href: "/panel/clientes", icon: Building2,       label: "Clientes" },
     { href: "/panel/tiendas",  icon: Store,           label: "Tiendas"  },
@@ -82,14 +97,24 @@ export default function PanelLayout({
       ? [{ href: "/panel/configuracion", icon: Settings, label: "Configuración" }]
       : []),
   ];
+  const crmItems: NavItem[] = [
+    // "Pipeline" también queda activo dentro de una oportunidad.
+    { href: "/panel/crm", icon: KanbanSquare, label: "Pipeline",
+      match: (p) => p === "/panel/crm" || p.startsWith("/panel/crm/oportunidades") },
+    { href: "/panel/crm/clientes", icon: Building2, label: "Clientes" },
+  ];
+  const navItems = currentModule === "crm" ? crmItems : trackerItems;
+  const bottomPrimary = currentModule === "crm" ? crmItems.map((i) => i.href) : BOTTOM_PRIMARY_TRACKER;
 
-  const isActive = (href: string) =>
-    href === "/panel" ? pathname === "/panel" : pathname === href || pathname.startsWith(href + "/");
-  const bottomItems = BOTTOM_PRIMARY
+  const isActive = (item: NavItem) =>
+    item.match ? item.match(pathname)
+    : item.href === "/panel" ? pathname === "/panel"
+    : pathname === item.href || pathname.startsWith(item.href + "/");
+  const bottomItems = bottomPrimary
     .map((href) => navItems.find((i) => i.href === href))
-    .filter((i): i is (typeof navItems)[number] => !!i);
-  const moreItems = navItems.filter((i) => !BOTTOM_PRIMARY.includes(i.href));
-  const moreActive = moreItems.some((i) => isActive(i.href));
+    .filter((i): i is NavItem => !!i);
+  const moreItems = navItems.filter((i) => !bottomPrimary.includes(i.href));
+  const moreActive = moreItems.some(isActive);
 
   const dateStr = new Date().toLocaleDateString("es-VE", {
     weekday: "short",
@@ -105,15 +130,23 @@ export default function PanelLayout({
           <Image src="/pb_logo.png" alt="Ponce & Benzo" width={120} height={60} style={{ objectFit: "contain" }} />
         </div>
 
-        <div className="sidebar-section-label">{roleLabel(profile?.role ?? "")}</div>
+        <div className="sidebar-section-label">{MODULES[currentModule].label} · {roleLabel(profile?.role ?? "")}</div>
+
+        {otherModules.length > 0 && (
+          <nav aria-label="Módulos" style={{ display: "flex", flexDirection: "column", gap: "2px", marginBottom: "8px" }}>
+            {otherModules.map((m) => (
+              <Link key={m} href={MODULES[m].home} className="sidebar-nav-item">
+                <ArrowLeftRight size={18} strokeWidth={1.8} />
+                Ir a {MODULES[m].label}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         <nav className="sidebar-nav">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.href === "/panel"
-                ? pathname === "/panel"
-                : pathname === item.href || pathname.startsWith(item.href + "/");
+            const active = isActive(item);
             return (
               <Link
                 key={item.href}
@@ -183,7 +216,7 @@ export default function PanelLayout({
         <nav className="bottom-nav" aria-label="Secciones">
           {bottomItems.map((item) => {
             const Icon = item.icon;
-            const active = isActive(item.href);
+            const active = isActive(item);
             return (
               <Link
                 key={item.href}
@@ -196,7 +229,7 @@ export default function PanelLayout({
               </Link>
             );
           })}
-          {moreItems.length > 0 && (
+          {(moreItems.length > 0 || otherModules.length > 0) && (
             <button
               type="button"
               className={`nav-item ${moreActive ? "active" : ""}`}
@@ -215,7 +248,7 @@ export default function PanelLayout({
           <nav aria-label="Más secciones">
             {moreItems.map((item) => {
               const Icon = item.icon;
-              const active = isActive(item.href);
+              const active = isActive(item);
               return (
                 <Link
                   key={item.href}
@@ -230,6 +263,12 @@ export default function PanelLayout({
               );
             })}
           </nav>
+          {otherModules.map((m) => (
+            <Link key={m} href={MODULES[m].home} className="sheet-link" onClick={() => setMoreOpen(false)}>
+              <ArrowLeftRight size={20} strokeWidth={1.8} />
+              Ir a {MODULES[m].label}
+            </Link>
+          ))}
         </MoreSheet>
       </div>
     </div>
