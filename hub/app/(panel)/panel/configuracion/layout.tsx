@@ -50,16 +50,9 @@ export default function ConfiguracionLayout({ children }: { children: React.Reac
         })}
       </nav>
       {children}
-      {/* Tabla compartida por las pestañas: header fijo, hairline entre filas, hover que ilumina la fila. */}
+      {/* Hover de pestañas e input en línea; la tabla .cfg-table vive en globals.css. */}
       <style>{`
         .cfg-tab:hover { color: var(--text-primary) !important; }
-        .cfg-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-        .cfg-table th { position: sticky; top: 0; z-index: 1; background: var(--bg-card); box-shadow: inset 0 -1px 0 var(--border);
-          padding: 10px 14px; text-align: left; color: var(--text-muted); font-size: var(--text-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
-        .cfg-table td { padding: 10px 14px; vertical-align: middle; }
-        .cfg-table tbody tr + tr { border-top: 1px solid var(--border); }
-        .cfg-table tbody tr:hover { background: var(--bg-base); }
-        .cfg-num { text-align: right !important; font-variant-numeric: tabular-nums; }
         .cfg-inline-input { width: 100%; min-width: 160px; padding: 6px 10px; font-family: inherit; font-size: var(--text-sm); color: var(--text-primary);
           background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); transition: border-color var(--duration) var(--ease); }
         .cfg-table tr:hover .cfg-inline-input, .cfg-inline-input:focus { border-color: var(--border); background: var(--bg-surface); }

@@ -24,6 +24,8 @@ interface ContactFormModalProps {
   // El modal solo se cierra si la operación salió bien; si falla, el error se muestra adentro.
   onSave: (value: ContactFormValue) => Promise<SaveResult>;
   onDelete?: () => Promise<SaveResult>; // solo al editar
+  hidePrimary?: boolean; // contactos de sede: "encargado" es por sucursal
+  extra?: React.ReactNode; // campos propios de quien lo usa (p. ej. sucursal en el CRM)
 }
 
 function Field({ label, value, onChange, placeholder, required }: {
@@ -48,7 +50,7 @@ function Field({ label, value, onChange, placeholder, required }: {
   );
 }
 
-export function ContactFormModal({ open, contact, onClose, onSave, onDelete }: ContactFormModalProps) {
+export function ContactFormModal({ open, contact, onClose, onSave, onDelete, hidePrimary, extra }: ContactFormModalProps) {
   const [fullName, setFullName] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
   const [phone, setPhone] = useState("");
@@ -168,22 +170,26 @@ export function ContactFormModal({ open, contact, onClose, onSave, onDelete }: C
               <Field label="Cumpleaños" value={birthday} onChange={setBirthday} placeholder="dd/mm" />
             </div>
 
-            <button
-              type="button"
-              aria-pressed={isPrimary}
-              aria-label="Encargado de tienda"
-              onClick={() => setIsPrimary((p) => !p)}
-              className="focus-ring"
-              style={{
-                display: "flex", alignItems: "center", gap: "8px", marginTop: "14px",
-                background: "transparent", border: "none", cursor: "pointer", padding: 0,
-                fontFamily: "inherit", fontSize: "var(--text-xs)", fontWeight: 600,
-                color: isPrimary ? "var(--warning)" : "var(--text-muted)",
-              }}
-            >
-              <Star size={15} color="var(--warning)" fill={isPrimary ? "var(--warning)" : "none"} aria-hidden />
-              {isPrimary ? "Encargado de tienda" : "Marcar como encargado de tienda"}
-            </button>
+            {extra}
+
+            {!hidePrimary && (
+              <button
+                type="button"
+                aria-pressed={isPrimary}
+                aria-label="Encargado de tienda"
+                onClick={() => setIsPrimary((p) => !p)}
+                className="focus-ring"
+                style={{
+                  display: "flex", alignItems: "center", gap: "8px", marginTop: "14px",
+                  background: "transparent", border: "none", cursor: "pointer", padding: 0,
+                  fontFamily: "inherit", fontSize: "var(--text-xs)", fontWeight: 600,
+                  color: isPrimary ? "var(--warning)" : "var(--text-muted)",
+                }}
+              >
+                <Star size={15} color="var(--warning)" fill={isPrimary ? "var(--warning)" : "none"} aria-hidden />
+                {isPrimary ? "Encargado de tienda" : "Marcar como encargado de tienda"}
+              </button>
+            )}
 
             {error && (
               <div role="alert" style={{ fontSize: "var(--text-xs)", color: "var(--danger)", marginTop: "12px" }}>{error}</div>
