@@ -13,6 +13,7 @@ export async function fetchClients(): Promise<ClientRow[]> {
     .from("clients")
     .select("client_id, name, business_channel")
     .eq("active", true)
+    .eq("status", "activo") // los prospectos del CRM no tienen tiendas: no son del tracker
     .order("name");
   if (error) throw error;
 

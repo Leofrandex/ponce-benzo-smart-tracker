@@ -77,3 +77,37 @@ set local role authenticated;
 select count(*) as debe_ser_0 from public.contacts c
 where c.client_id not in (select public.fn_my_client_ids());
 rollback;
+
+-- 3a) Clientes actuales quedan activos.
+select status, count(*) from public.clients group by status; -- solo 'activo'
+
+-- 3b) Vendedor busca un cliente que no atiende: ve nombre y quién lo atiende, es_mio = false.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select * from public.fn_crm_buscar_clientes('farma');
+rollback;
+
+-- 3c) Vendedor crea un prospecto: queda asignado a él y lo ve.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select set_config('t.cli', public.fn_crm_crear_cliente('  Prueba Prospecto CRM ', 'J-1234567-8', 'farmacia')::text, true);
+select name, status, rif from public.clients where client_id = current_setting('t.cli')::uuid;
+-- Esperado: 'Prueba Prospecto CRM', 'prospecto', 'J-1234567-8'
+rollback;
+
+-- 3d) Duplicado por nombre (sin importar mayúsculas): debe fallar con cliente_existe.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.fn_crm_crear_cliente(lower((select name from public.clients limit 1)), null, null);
+rollback;
+
+-- 3e) Mercaderista (sin CRM): debe fallar con sin_acceso_crm; y buscar devuelve 0 filas.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where role='merchandiser' and active limit 1),'role','authenticated')::text, true);
+set local role authenticated;
+select count(*) as debe_ser_0 from public.fn_crm_buscar_clientes('farma');
+select public.fn_crm_crear_cliente('X', null, null);
+rollback;
