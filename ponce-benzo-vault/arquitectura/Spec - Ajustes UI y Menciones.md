@@ -55,7 +55,7 @@ tags:
 ## A4. Filtros del mapa
 
 - Abrir/cerrar grupo con animación de altura (`grid-template-rows: 0fr ↔ 1fr`, 200 ms `var(--ease)`), chevron único que gira 90°. Sin animación con reduced-motion. Se mantiene `aria-expanded` y el contenido cerrado queda `inert`.
-- Componente `app/components/ui/Checkbox.tsx`: botón `role="checkbox"` con `aria-checked` true/false/"mixed", 16 px, `--radius-sm`(4 px), borde 1.5 px `--border-strong`; marcado = relleno `--accent` + ícono `Check` blanco; mixto = relleno `--accent` + `Minus`. Transición de color 150 ms. `Espacio` alterna.
+- Componente `app/components/ui/Checkbox.tsx`: botón `role="checkbox"` con `aria-checked` true/false/"mixed", 16 px, radio 4 px, borde 1.5 px `--text-muted`; marcado = relleno `--accent` + ícono `Check` blanco; mixto = relleno `--accent` + `Minus`. Transición de color 150 ms. `Espacio` alterna.
 - Reemplaza la `Casilla` de grupo y los `input type="checkbox"` de ítems en `MapFilterSidebar`. Queda disponible para el resto de la app (el check de recordatorios de `ActivitiesPanel` también lo usa).
 
 ## A5. Tareas en dos pestañas
