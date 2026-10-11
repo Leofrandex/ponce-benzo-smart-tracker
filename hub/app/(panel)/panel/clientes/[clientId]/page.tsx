@@ -13,13 +13,13 @@ import {
 } from "@/app/lib/crm/queries";
 import { createCrmContact, updateCrmContact } from "@/app/lib/crm/mutations";
 import { formatUsd } from "@/app/lib/crm/pipeline";
-import type { CrmContact } from "@/app/lib/crm/types";
+import type { CrmContact, StageKind } from "@/app/lib/crm/types";
 import { fetchClienteSucursales } from "@/app/lib/clientes/queries";
-import { formatCumple, parseFichaTab, type FichaTab } from "@/app/lib/clientes/ficha";
+import { etapaDeOportunidad, formatCumple, parseFichaTab, RESULTADO_LABEL, type FichaTab } from "@/app/lib/clientes/ficha";
+import { formatFecha } from "@/app/lib/ui/calendario";
 import { formatUltimaVisita } from "@/app/lib/clientes/lista";
 import { iso } from "@/app/components/dashboard/TimePeriodSelector";
 import { CHANNEL_LABELS } from "@/app/components/clientes/ClientesTable";
-import { DealCard } from "@/app/components/crm/KanbanBoard";
 import { NewDealModal } from "@/app/components/crm/NewDealModal";
 import { NewClientModal } from "@/app/components/crm/NewClientModal";
 import { ContactFormModal, type ContactFormValue } from "@/app/components/clientes/ContactFormModal";
@@ -28,6 +28,8 @@ import Segmented from "@/app/components/ui/Segmented";
 import SectionError from "@/app/components/ui/SectionError";
 import { DetailSkeleton } from "@/app/components/ui/Skeleton";
 import type { Contact } from "@/app/lib/types";
+
+const KIND_COLOR: Record<StageKind, string> = { open: "var(--accent)", won: "var(--success)", lost: "var(--danger)" };
 
 function FichaInner() {
   const { clientId } = useParams<{ clientId: string }>();
@@ -119,20 +121,26 @@ function FichaInner() {
       ]} />
 
       {tab === "sucursales" && (
-        sucursales.error ? <SectionError what="las sucursales" detail={sucursales.error} onRetry={sucursales.refetch} /> :
-        stores.length === 0 ? <p className="text-muted text-sm">Sin sucursales todavía.</p> : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "10px" }}>
-            {stores.map((s) => (
-              <Link key={s.store_id} href={`/panel/tiendas/${s.store_id}`} className="card"
-                style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: "4px", textDecoration: "none", color: "inherit" }}>
-                <strong style={{ fontSize: "var(--text-sm)" }}>{s.name}</strong>
-                <span className="text-muted" style={{ fontSize: "var(--text-xs)" }}>
-                  {[s.estado, s.municipio].filter(Boolean).join(" · ") || "Sin ubicación"} · Última visita: {formatUltimaVisita(s.ultima_visita, hoy)}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )
+        <section className="card" style={{ padding: "16px" }}>
+          {sucursales.error ? <SectionError what="las sucursales" detail={sucursales.error} compact onRetry={sucursales.refetch} /> : (
+            <div style={{ overflowX: "auto" }}>
+              <table className="cfg-table tabla-fija">
+                <thead><tr><th>Nombre</th><th>Estado</th><th>Municipio</th><th>Última visita</th></tr></thead>
+                <tbody>
+                  {stores.map((s) => (
+                    <tr key={s.store_id} className="fila-link" onClick={() => router.push(`/panel/tiendas/${s.store_id}`)}>
+                      <td><Link href={`/panel/tiendas/${s.store_id}`} onClick={(e) => e.stopPropagation()}>{s.name}</Link></td>
+                      <td>{s.estado ?? "—"}</td>
+                      <td>{s.municipio ?? "—"}</td>
+                      <td>{formatUltimaVisita(s.ultima_visita, hoy)}</td>
+                    </tr>
+                  ))}
+                  {stores.length === 0 && <tr><td colSpan={4} className="text-muted">Sin sucursales todavía.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       {tab === "contactos" && (
@@ -143,7 +151,7 @@ function FichaInner() {
           </div>
           {contacts.error ? <SectionError what="los contactos" detail={contacts.error} compact onRetry={contacts.refetch} /> : (
             <div style={{ overflowX: "auto", marginTop: "8px" }}>
-              <table className="cfg-table">
+              <table className="cfg-table tabla-fija">
                 <thead><tr><th>Nombre</th><th>Cargo</th><th>Dónde</th><th>Teléfono</th><th>Cumpleaños</th></tr></thead>
                 <tbody>
                   {(contacts.data ?? []).map((c) => (
@@ -173,21 +181,50 @@ function FichaInner() {
           <h2 className="section-title">Abiertas</h2>
           {deals.error ? <SectionError what="las oportunidades" detail={deals.error} compact onRetry={deals.refetch} /> : (
             <>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "8px", marginTop: "8px" }}>
-                {open.map((d) => <DealCard key={d.deal_id} deal={d} />)}
+              <div style={{ overflowX: "auto", marginTop: "8px" }}>
+                <table className="cfg-table tabla-fija">
+                  <thead><tr><th>Nombre</th><th>Etapa</th><th className="cfg-num">Monto</th><th>Cierre esperado</th><th>Responsable</th></tr></thead>
+                  <tbody>
+                    {open.map((d) => {
+                      const et = etapaDeOportunidad(d.stage_id, stages ?? []);
+                      return (
+                        <tr key={d.deal_id} className="fila-link" onClick={() => router.push(`/panel/crm/oportunidades/${d.deal_id}`)}>
+                          <td><Link href={`/panel/crm/oportunidades/${d.deal_id}`} onClick={(e) => e.stopPropagation()}>{d.title}</Link></td>
+                          <td><span className="etapa-punto" style={{ background: KIND_COLOR[et.kind] }} aria-hidden />{et.nombre}</td>
+                          <td className="cfg-num">{formatUsd(d.amount)}</td>
+                          <td>{d.expected_close_date ? formatFecha(d.expected_close_date) : "—"}</td>
+                          <td>{d.owner_name}</td>
+                        </tr>
+                      );
+                    })}
+                    {open.length === 0 && <tr><td colSpan={5} className="text-muted">Ninguna abierta.</td></tr>}
+                  </tbody>
+                </table>
               </div>
-              {open.length === 0 && <p className="text-muted text-sm">Ninguna abierta.</p>}
               {closed.length > 0 && (
                 <details style={{ marginTop: "12px" }}>
                   <summary className="text-sm">Cerradas ({closed.length})</summary>
-                  <ul style={{ marginTop: "6px", fontSize: "var(--text-sm)" }}>
-                    {closed.map((d) => (
-                      <li key={d.deal_id}>
-                        <Link href={`/panel/crm/oportunidades/${d.deal_id}`}>{d.title}</Link>{" "}
-                        <span className="text-muted">· {formatUsd(d.amount)} · {d.closed_at!.slice(0, 10)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div style={{ overflowX: "auto", marginTop: "6px" }}>
+                    <table className="cfg-table tabla-fija">
+                      <thead><tr><th>Nombre</th><th>Resultado</th><th className="cfg-num">Monto</th><th>Cerrada</th><th>Responsable</th></tr></thead>
+                      <tbody>
+                        {closed.map((d) => {
+                          const et = etapaDeOportunidad(d.stage_id, stages ?? []);
+                          return (
+                            <tr key={d.deal_id} className="fila-link" onClick={() => router.push(`/panel/crm/oportunidades/${d.deal_id}`)}>
+                              <td><Link href={`/panel/crm/oportunidades/${d.deal_id}`} onClick={(e) => e.stopPropagation()}>{d.title}</Link></td>
+                              <td>{et.kind === "open" ? "—" : (
+                                <span className={`badge ${et.kind === "won" ? "badge-success" : "badge-danger"}`}>{RESULTADO_LABEL[et.kind]}</span>
+                              )}</td>
+                              <td className="cfg-num">{formatUsd(d.amount)}</td>
+                              <td>{formatFecha(d.closed_at!.slice(0, 10))}</td>
+                              <td>{d.owner_name}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </details>
               )}
             </>

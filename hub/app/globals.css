@@ -1679,3 +1679,11 @@ button, input, select, textarea {
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .page-head > :first-child { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .btn-crear { transition: none; } }
+
+/* Tablas de la ficha: primera columna fija al deslizar y fila entera clicable. */
+.tabla-fija th:first-child, .tabla-fija td:first-child { position: sticky; left: 0; background: var(--bg-card); z-index: 1; }
+.tabla-fija th:first-child { z-index: 2; }
+.tabla-fija tbody tr:hover td:first-child { background: var(--bg-base); }
+.fila-link { cursor: pointer; }
+.fila-link a { color: var(--text-primary); font-weight: 600; text-decoration: none; }
+.etapa-punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }

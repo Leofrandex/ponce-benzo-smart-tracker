@@ -1,3 +1,5 @@
+import type { Stage, StageKind } from "../crm/types";
+
 export const FICHA_TABS = ["sucursales", "contactos", "oportunidades"] as const;
 export type FichaTab = (typeof FICHA_TABS)[number];
 
@@ -14,4 +16,11 @@ export function formatCumple(birthday: string | null): string {
   if (!m) return "—";
   const mes = Number(m[1]), dia = Number(m[2]);
   return mes >= 1 && mes <= 12 ? `${dia} ${MESES[mes - 1]}` : "—";
+}
+
+export const RESULTADO_LABEL: Record<"won" | "lost", string> = { won: "Ganada", lost: "Perdida" };
+
+export function etapaDeOportunidad(stageId: string, stages: Stage[]): { nombre: string; kind: StageKind } {
+  const s = stages.find((x) => x.stage_id === stageId);
+  return s ? { nombre: s.name, kind: s.kind } : { nombre: "—", kind: "open" };
 }
