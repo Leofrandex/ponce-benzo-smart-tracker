@@ -94,7 +94,7 @@ function FichaInner() {
       <Link href="/panel/clientes" className="text-muted text-sm" style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
         <ArrowLeft size={14} /> Clientes
       </Link>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
+      <div className="page-head">
         <div>
           <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
             {client.name}
@@ -108,7 +108,7 @@ function FichaInner() {
           </p>
         </div>
         {ventas && (
-          <button type="button" className="btn btn-primary" onClick={() => setNewDeal(true)}><Plus size={16} /> Oportunidad</button>
+          <button type="button" className="btn-crear" onClick={() => setNewDeal(true)}><Plus size={14} /> Oportunidad</button>
         )}
       </div>
 
@@ -139,7 +139,7 @@ function FichaInner() {
         <section className="card" style={{ padding: "16px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h2 className="section-title">Contactos</h2>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => openContact(null)}><Plus size={14} /> Contacto</button>
+            <button type="button" className="btn-crear" onClick={() => openContact(null)}><Plus size={14} /> Contacto</button>
           </div>
           {contacts.error ? <SectionError what="los contactos" detail={contacts.error} compact onRetry={contacts.refetch} /> : (
             <div style={{ overflowX: "auto", marginTop: "8px" }}>

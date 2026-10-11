@@ -100,7 +100,7 @@ function PipelineInner() {
 
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
+      <div className="page-head">
         <div>
           <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Pipeline</h1>
           <p className="text-muted text-sm" style={{ marginTop: "4px" }}>
@@ -108,8 +108,8 @@ function PipelineInner() {
           </p>
         </div>
         {ventas && (
-          <button type="button" className="btn btn-primary" onClick={() => { setNewClientId(undefined); setNewDeal(true); }}>
-            <Plus size={16} /> Nueva oportunidad
+          <button type="button" className="btn-crear" onClick={() => { setNewClientId(undefined); setNewDeal(true); }}>
+            <Plus size={14} /> Nueva oportunidad
           </button>
         )}
       </div>
@@ -135,7 +135,7 @@ function PipelineInner() {
             <>
               <p style={{ fontWeight: 600 }}>Todavía no hay oportunidades</p>
               <p className="text-muted text-sm">Crea la primera con el cliente y el monto en juego.</p>
-              <button type="button" className="btn btn-primary" onClick={() => setNewDeal(true)}>Nueva oportunidad</button>
+              <button type="button" className="btn-crear" onClick={() => setNewDeal(true)}><Plus size={14} /> Nueva oportunidad</button>
             </>
           ) : (
             <>

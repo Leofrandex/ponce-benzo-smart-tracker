@@ -1662,3 +1662,20 @@ button, input, select, textarea {
 .cal-nav:hover { background: var(--bg-elevated); }
 .cal-ayuda { font-size: var(--text-2xs); color: var(--text-muted); margin-top: 8px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .cal-dia { transition: none; } }
+
+/* ============================================================
+   BOTÓN DE CREAR (pequeño, navy, esquina superior derecha)
+   ============================================================ */
+.btn-crear {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; flex-shrink: 0;
+  border: none; border-radius: var(--radius-sm); background: var(--accent); color: #fff;
+  font-family: inherit; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background var(--duration) var(--ease), transform var(--duration) var(--ease);
+}
+.btn-crear:hover:not(:disabled) { background: var(--accent-light); }
+.btn-crear:active:not(:disabled) { transform: scale(0.97); }
+.btn-crear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-crear:disabled { opacity: 0.5; cursor: not-allowed; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.page-head > :first-child { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .btn-crear { transition: none; } }

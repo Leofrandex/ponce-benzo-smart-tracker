@@ -78,7 +78,7 @@ function ClientesInner() {
 
   return (
     <>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
+      <div className="page-head">
         <div>
           <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Clientes</h1>
           <p className="text-muted text-sm" style={{ marginTop: "4px" }}>
@@ -86,7 +86,7 @@ function ClientesInner() {
           </p>
         </div>
         {ventas && (
-          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={16} /> Cliente nuevo</button>
+          <button type="button" className="btn-crear" onClick={() => setCreating(true)}><Plus size={14} /> Cliente nuevo</button>
         )}
       </div>
 

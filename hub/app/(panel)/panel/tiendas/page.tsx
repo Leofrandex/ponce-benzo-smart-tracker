@@ -112,7 +112,7 @@ function TiendasInner() {
 
   return (
     <>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px" }}>
+      <div className="page-head">
         <div>
           <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Sucursales</h1>
           {loadingStores
@@ -122,10 +122,9 @@ function TiendasInner() {
         <button
           type="button"
           onClick={() => alert("La creación de sucursales llega en la siguiente fase (escritura).")}
-          className="filter-chip"
-          style={{ display: "flex", alignItems: "center", gap: "4px", marginTop: "4px" }}
+          className="btn-crear"
         >
-          <Plus size={12} /> Agregar sucursal
+          <Plus size={14} /> Agregar sucursal
         </button>
       </div>
 
