@@ -15,6 +15,7 @@ import { CloseDealModal } from "@/app/components/crm/CloseDealModal";
 import { DealRelations } from "@/app/components/crm/DealRelations";
 import { ActivitiesPanel } from "@/app/components/crm/ActivitiesPanel";
 import { Select } from "@/app/components/ui/Select";
+import { DatePicker } from "@/app/components/ui/DatePicker";
 import SectionError from "@/app/components/ui/SectionError";
 import { DetailSkeleton } from "@/app/components/ui/Skeleton";
 
@@ -104,7 +105,7 @@ export default function DealPage() {
           </div>
           <div style={{ flex: 1, minWidth: "140px" }}>
             <label htmlFor={closeId} className="form-label">Cierre esperado</label>
-            <input id={closeId} className="form-input" type="date" value={close} disabled={!canEdit} onChange={(e) => setClose(e.target.value)} />
+            <DatePicker id={closeId} variant="form" value={close} disabled={!canEdit} onChange={setClose} clearable />
           </div>
         </div>
         <Select label="Tipo de negocio" value={type} placeholder="Tipo" disabled={!canEdit} onChange={(v) => setType(v as DealType)}

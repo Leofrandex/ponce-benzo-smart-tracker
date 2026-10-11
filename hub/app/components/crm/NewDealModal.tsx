@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Select } from "@/app/components/ui/Select";
+import { DatePicker } from "@/app/components/ui/DatePicker";
 import { createDeal } from "@/app/lib/crm/mutations";
 import { DEAL_TYPES, DEAL_TYPE_LABEL, type CrmClient, type CrmUser, type DealType, type Stage } from "@/app/lib/crm/types";
 
@@ -75,7 +76,7 @@ export function NewDealModal({ open, stages, clients, users, canPickOwner, myId,
           </div>
           <div style={{ flex: 1 }}>
             <label htmlFor={closeId} className="form-label">Cierre esperado</label>
-            <input id={closeId} className="form-input" type="date" value={close} onChange={(e) => setClose(e.target.value)} />
+            <DatePicker id={closeId} variant="form" value={close} onChange={setClose} clearable />
           </div>
         </div>
         {canPickOwner && (

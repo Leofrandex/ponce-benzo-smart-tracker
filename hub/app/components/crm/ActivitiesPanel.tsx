@@ -6,6 +6,7 @@ import { fetchDealActivities } from "@/app/lib/crm/queries";
 import { addActivity, setActivityDone } from "@/app/lib/crm/mutations";
 import { ACTIVITY_LABEL, type ActivityType } from "@/app/lib/crm/types";
 import Segmented from "@/app/components/ui/Segmented";
+import { DatePicker } from "@/app/components/ui/DatePicker";
 import SectionError from "@/app/components/ui/SectionError";
 
 const TYPES = Object.keys(ACTIVITY_LABEL) as ActivityType[];
@@ -41,7 +42,7 @@ export function ActivitiesPanel({ dealId, readOnly }: { dealId: string; readOnly
           {type === "recordatorio" && (
             <div>
               <label htmlFor={dueId} className="form-label">Fecha</label>
-              <input id={dueId} className="form-input" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+              <DatePicker id={dueId} variant="form" value={due} onChange={setDue} clearable />
             </div>
           )}
           {saveError && <p role="alert" style={{ color: "var(--danger)", fontSize: "var(--text-sm)" }}>{saveError}</p>}

@@ -9,6 +9,7 @@ import { validarFechaReposicion } from "@/app/lib/queries/restocks";
 import { hoyCaracas } from "@/app/lib/queries/taskFilters";
 import { registrarReposicion } from "@/app/lib/mutations/restocks";
 import SectionError from "@/app/components/ui/SectionError";
+import { DatePicker } from "@/app/components/ui/DatePicker";
 import { DiscardChangesBar } from "./StoreFormModal";
 
 function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
@@ -112,15 +113,7 @@ export function RestockFormModal({ open, storeId, onClose, onSaved }: {
             </div>
 
             <FieldLabel htmlFor={fechaId}>Fecha</FieldLabel>
-            <input
-              id={fechaId}
-              type="date"
-              className="form-input"
-              value={fecha}
-              max={hoy}
-              onChange={(e) => setFecha(e.target.value)}
-              style={{ padding: "9px 12px", fontSize: "var(--text-sm)" }}
-            />
+            <DatePicker id={fechaId} variant="form" value={fecha} max={hoy} onChange={setFecha} />
 
             <FieldLabel htmlFor={buscarId}>Productos repuestos (opcional)</FieldLabel>
             <input
