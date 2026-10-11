@@ -14,6 +14,7 @@ Este documento es el índice principal de todos los logs de sesión de desarroll
 
 | Fecha | Sesión / Log | Resumen de Cambios | Estado |
 | :--- | :--- | :--- | :--- |
+| 2026-10-11 | [[logs/Log-2026-10-11\|Log-2026-10-11 (Navegación terminada; ajustes UI y menciones)]] | Navegación unificada terminada y revisada; `fn_clientes_resumen` aplicada en producción; spec y plan de ajustes de UI y menciones con @ | ✅ |
 | 2026-10-10 | [[logs/Log-2026-10-10\|Log-2026-10-10 (Navegación unificada del hub)]] | Prueba en navegador de la Fase 1 del CRM; rediseño de la navegación: un solo hub con menú lateral colapsable por área, Clientes único, Inicio de bienvenida. Spec + ADR-013. | **Spec escrito**, pendiente de revisión; Fase 1 sin desplegar hasta terminarlo. |
 | 2026-10-09 | [[logs/Log-2026-10-09\|Log-2026-10-09 (CRM aprobado: plan Fase 1)]] | P&B aprobó la propuesta del CRM. Plan de implementación de la Fase 1 escrito (`docs/superpowers/plans/2026-10-09-crm-fase1.md`) tras revisar el esquema de producción. | **Plan listo**; sin código ni migraciones aplicadas. |
 | 2026-10-07 | [[logs/Log-2026-10-07|Log-2026-10-07 (Altas: Donovan reemplaza a Milagros + 3 mercaderistas)]] | María Rodríguez recibe LOCATEL. Donovan Aponte (`daponte@`) hereda de Milagros 12 clientes, 7 subordinados y 226 tareas abiertas; Milagros queda inactiva y sin login. Alta de 3 mercaderistas (gmail) sin ruta. Script `tools/alta-usuarios-2026-10-07.ts`. | **Aplicado en producción** y verificado. Faltan rutas y nombres completos de los mercaderistas. |
