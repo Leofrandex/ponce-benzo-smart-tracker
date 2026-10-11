@@ -7,7 +7,7 @@ import {
   type Announcements, type DragEndEvent, type DragMoveEvent, type DragStartEvent, type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
 import { formatUsd, type StageColumn } from "@/app/lib/crm/pipeline";
-import { decayTilt, dropTarget, tiltStep } from "@/app/lib/crm/drag";
+import { KEYBOARD_CODES, columnaVecina, decayTilt, dropTarget, tiltStep } from "@/app/lib/crm/drag";
 import { DEAL_TYPE_LABEL, type DealRow } from "@/app/lib/crm/types";
 
 export function DealCard({ deal }: { deal: DealRow }) {
@@ -43,19 +43,17 @@ const columnJump: KeyboardCoordinateGetter = (event, { currentCoordinates, conte
   const { collisionRect, droppableRects } = context;
   if (!collisionRect) return undefined;
   event.preventDefault();
-  const rects = Array.from(droppableRects.values()).sort((a, b) => a.left - b.left);
-  const next = event.code === "ArrowRight"
-    ? rects.find((r) => r.left > collisionRect.left + 1)
-    : [...rects].reverse().find((r) => r.left < collisionRect.left - 1);
-  if (!next) return undefined;
-  return { x: currentCoordinates.x + (next.left + 8 - collisionRect.left), y: currentCoordinates.y };
+  const lefts = Array.from(droppableRects.values()).map((r) => r.left);
+  const next = columnaVecina(lefts, collisionRect.left, event.code === "ArrowRight" ? 1 : -1);
+  if (next === null) return undefined;
+  return { x: currentCoordinates.x + (next + 8 - collisionRect.left), y: currentCoordinates.y };
 };
 
 function DraggableCard({ deal, landed }: { deal: DealRow; landed: boolean }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: deal.deal_id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id: deal.deal_id });
   // Mientras se arrastra queda el hueco punteado en el origen (la tarjeta viaja en el DragOverlay).
   return (
-    <div ref={setNodeRef} {...listeners} {...attributes} aria-label={`Mover ${deal.title}`}
+    <div ref={(n) => { setNodeRef(n); setActivatorNodeRef(n); }} {...listeners} {...attributes} aria-label={`Mover ${deal.title}`}
       className={`crm-drag-wrap${isDragging ? " is-hole" : ""}${landed ? " crm-card-landed" : ""}`}>
       <DealCard deal={deal} />
     </div>
@@ -82,7 +80,7 @@ export function KanbanBoard({ columns, onMove }: { columns: StageColumn[]; onMov
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),  // un clic sigue abriendo la ficha
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: columnJump }),
+    useSensor(KeyboardSensor, { coordinateGetter: columnJump, keyboardCodes: KEYBOARD_CODES }),
   );
   const byId = useMemo(() => new Map(columns.flatMap((c) => c.deals).map((d) => [d.deal_id, d])), [columns]);
   const stageName = useMemo(() => new Map(columns.map((c) => [c.stage.stage_id, c.stage.name])), [columns]);

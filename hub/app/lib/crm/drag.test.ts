@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_TILT, decayTilt, dropTarget, tiltStep } from "./drag";
+import { KEYBOARD_CODES, MAX_TILT, columnaVecina, decayTilt, dropTarget, tiltStep } from "./drag";
 
 test("tiltStep: se acerca a la inclinación que pide la velocidad, acotada a ±8°", () => {
   assert.equal(tiltStep(0, 10), 1.5);           // objetivo 6°, avanza 25 %
@@ -27,4 +27,21 @@ test("dropTarget: misma columna o fuera de columnas no mueve nada", () => {
   assert.equal(dropTarget("s1", null), null);
   assert.equal(dropTarget("s1", undefined), null);
   assert.equal(dropTarget(undefined, "s2"), null);
+});
+
+test("columnaVecina: ← y → saltan a la columna anterior/siguiente desde dentro de la actual", () => {
+  const lefts = [0, 272, 544];
+  // La tarjeta está unos px dentro de su columna.
+  assert.equal(columnaVecina(lefts, 8, 1), 272);
+  assert.equal(columnaVecina(lefts, 280, -1), 0);
+  assert.equal(columnaVecina(lefts, 280, 1), 544);
+  assert.equal(columnaVecina(lefts, 552, 1), null);
+  assert.equal(columnaVecina(lefts, 8, -1), null);
+  assert.equal(columnaVecina([544, 0, 272], 280, -1), 0);  // el orden de entrada no importa
+});
+
+test("teclado: Enter no inicia el arrastre (abre la ficha); espacio sí", () => {
+  assert.deepEqual(KEYBOARD_CODES.start, ["Space"]);
+  assert.ok(!KEYBOARD_CODES.end.includes("Enter"));
+  assert.deepEqual(KEYBOARD_CODES.cancel, ["Escape"]);
 });

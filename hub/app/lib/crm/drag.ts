@@ -19,3 +19,16 @@ export function dropTarget(currentStageId: string | undefined, overId: string | 
   if (!currentStageId || !overId || overId === currentStageId) return null;
   return overId;
 }
+
+// Teclado: ← → van a la columna vecina. `lefts` = borde izquierdo de cada columna;
+// la columna actual es la de mayor borde que no pasa de `actual` (+1 px de holgura).
+export function columnaVecina(lefts: number[], actual: number, dir: 1 | -1): number | null {
+  const xs = [...lefts].sort((a, b) => a - b);
+  let i = -1;
+  xs.forEach((x, k) => { if (x <= actual + 1) i = k; });
+  const j = i + dir;
+  return j >= 0 && j < xs.length ? xs[j] : null;
+}
+
+// Solo espacio toma y suelta: Enter sobre la tarjeta abre la ficha (es un enlace).
+export const KEYBOARD_CODES = { start: ["Space"], cancel: ["Escape"], end: ["Space"] };
