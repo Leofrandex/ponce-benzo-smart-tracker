@@ -114,7 +114,7 @@ function TiendasInner() {
     <>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px" }}>
         <div>
-          <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Tiendas</h1>
+          <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Sucursales</h1>
           {loadingStores
             ? <Skeleton h={10} w={140} pill style={{ marginTop: 8 }} />
             : <p className="text-muted text-sm" style={{ marginTop: "4px" }}>{`${rows.length} de ${(stores ?? []).length} tiendas`}</p>}

@@ -161,7 +161,7 @@ export function DashboardSkeleton() {
 export function TiendasSkeleton() {
   return (
     <SkeletonScreen label="Cargando tiendas…">
-      <SkeletonHeader title="Tiendas" action={<Skeleton h={30} w={140} pill />} />
+      <SkeletonHeader title="Sucursales" action={<Skeleton h={30} w={140} pill />} />
       <Skeleton h={40} style={{ borderRadius: "var(--radius-sm)" }} />
       <SkeletonFilters count={4} />
       <SkeletonTable rows={9} cols={5} />

@@ -108,7 +108,7 @@ export default function ClienteDetailPage() {
 
   // Solo la primera carga reemplaza la página: al refrescar tras guardar se mantiene lo visible.
   if (loading && !store) {
-    return <DetailSkeleton back="Tiendas" label="Cargando la tienda…" />;
+    return <DetailSkeleton back="Sucursales" label="Cargando la tienda…" />;
   }
 
   if (!store) {
