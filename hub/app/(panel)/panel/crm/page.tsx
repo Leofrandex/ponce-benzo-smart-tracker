@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { isCrmManager } from "@/app/lib/modules";
+import { hasCrmRole, isCrmManager } from "@/app/lib/modules";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { fetchCrmClients, fetchCrmUsers, fetchDeals, fetchLostReasons, fetchStages } from "@/app/lib/crm/queries";
 import { moveDeal } from "@/app/lib/crm/mutations";
@@ -25,6 +25,7 @@ type Pending = { dealId: string; stageId: string; kind: "won" | "lost" };
 function PipelineInner() {
   const { profile, modules } = useAuth();
   const manager = isCrmManager(modules);
+  const ventas = hasCrmRole(modules);
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -51,6 +52,15 @@ function PipelineInner() {
   const [newDeal, setNewDeal] = useState(false);
   const [newClient, setNewClient] = useState(false);
   const [newClientId, setNewClientId] = useState<string | undefined>();
+
+  // Acceso rápido desde Inicio: /panel/crm?nueva=1 abre el modal y limpia el parámetro.
+  useEffect(() => {
+    if (!ventas || sp.get("nueva") !== "1") return;
+    setNewDeal(true);
+    const qs = serializeDealParams(filters);
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ventas, sp]);
 
   const shown = useMemo(
     () => filterDeals((deals ?? []).map((d) => (moved[d.deal_id] ? { ...d, stage_id: moved[d.deal_id] } : d)), filters),
@@ -94,12 +104,14 @@ function PipelineInner() {
         <div>
           <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Pipeline</h1>
           <p className="text-muted text-sm" style={{ marginTop: "4px" }}>
-            {manager ? "Todas las oportunidades" : "Tus oportunidades"} · {formatUsd(openTotal)} en juego
+            {!ventas ? "Sin acceso a Ventas" : manager ? "Todas las oportunidades" : "Tus oportunidades"} · {formatUsd(openTotal)} en juego
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => { setNewClientId(undefined); setNewDeal(true); }}>
-          <Plus size={16} /> Nueva oportunidad
-        </button>
+        {ventas && (
+          <button type="button" className="btn btn-primary" onClick={() => { setNewClientId(undefined); setNewDeal(true); }}>
+            <Plus size={16} /> Nueva oportunidad
+          </button>
+        )}
       </div>
 
       <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "flex-end" }}>
@@ -119,9 +131,18 @@ function PipelineInner() {
 
       {(deals ?? []).length === 0 ? (
         <div className="empty-state">
-          <p style={{ fontWeight: 600 }}>Todavía no hay oportunidades</p>
-          <p className="text-muted text-sm">Creá la primera con el cliente y el monto en juego.</p>
-          <button type="button" className="btn btn-primary" onClick={() => setNewDeal(true)}>Nueva oportunidad</button>
+          {ventas ? (
+            <>
+              <p style={{ fontWeight: 600 }}>Todavía no hay oportunidades</p>
+              <p className="text-muted text-sm">Crea la primera con el cliente y el monto en juego.</p>
+              <button type="button" className="btn btn-primary" onClick={() => setNewDeal(true)}>Nueva oportunidad</button>
+            </>
+          ) : (
+            <>
+              <p style={{ fontWeight: 600 }}>Tu usuario no tiene oportunidades asignadas</p>
+              <p className="text-muted text-sm">Pídele a un administrador acceso a Ventas.</p>
+            </>
+          )}
         </div>
       ) : view === "kanban" ? <KanbanBoard columns={columns} onMove={onMove} /> : <DealList columns={columns} />}
 
