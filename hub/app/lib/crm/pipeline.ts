@@ -59,6 +59,16 @@ export function formatUsd(n: number): string {
   return "$" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
+// "Lo de hoy" en Inicio: mis oportunidades abiertas con cierre estimado entre hoy y hoy+días.
+// Fechas 'YYYY-MM-DD': se comparan como texto, sin zona horaria.
+export function dealsQueCierran(deals: DealRow[], myId: string, hoy: string, dias: number): DealRow[] {
+  const limite = new Date(Date.parse(hoy + "T00:00:00Z") + dias * 86_400_000).toISOString().slice(0, 10);
+  return deals
+    .filter((d) => d.owner_user_id === myId && !d.closed_at && !!d.expected_close_date
+      && d.expected_close_date >= hoy && d.expected_close_date <= limite)
+    .sort((a, b) => a.expected_close_date!.localeCompare(b.expected_close_date!));
+}
+
 const DB_ERRORS: [string, string][] = [
   ["ganado_requiere_nota", "Para marcarla como ganada escribí la nota de cierre (contrato o justificación)."],
   ["perdido_requiere_motivo", "Para marcarla como perdida elegí un motivo."],

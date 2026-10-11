@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   closeRequirement, dbErrorMessage, EMPTY_DEAL_FILTERS, filterDeals, formatUsd,
-  groupDealsByStage, parseDealParams, serializeDealParams,
+  dealsQueCierran, groupDealsByStage, parseDealParams, serializeDealParams,
 } from "./pipeline";
 import type { DealRow, Stage } from "./types";
 
@@ -68,4 +68,22 @@ test("dbErrorMessage traduce los códigos de la base", () => {
 test("dbErrorMessage: dueño sin acceso al cliente y sucursal sin cliente", () => {
   assert.match(dbErrorMessage("dueno_sin_cliente"), /no atiende/);
   assert.match(dbErrorMessage("sucursal_sin_cliente"), /no tiene cliente/);
+});
+
+test("dealsQueCierran: propias, abiertas, con cierre entre hoy y hoy+días, en orden", () => {
+  const d = (deal_id: string, owner_user_id: string, expected_close_date: string | null, closed_at: string | null = null): DealRow => ({
+    deal_id, title: deal_id, client_id: "c", client_name: "C", owner_user_id, owner_name: "", stage_id: "s",
+    amount: 1, expected_close_date, deal_type: "cliente_nuevo", closed_at,
+  });
+  const deals = [
+    d("hoy", "yo", "2026-10-10"),
+    d("limite", "yo", "2026-10-17"),
+    d("despues", "yo", "2026-10-18"),
+    d("vencida", "yo", "2026-10-09"),
+    d("ajena", "otro", "2026-10-11"),
+    d("cerrada", "yo", "2026-10-12", "2026-10-05T10:00:00Z"),
+    d("sinfecha", "yo", null),
+    d("manana", "yo", "2026-10-11"),
+  ];
+  assert.deepEqual(dealsQueCierran(deals, "yo", "2026-10-10", 7).map((x) => x.deal_id), ["hoy", "manana", "limite"]);
 });
