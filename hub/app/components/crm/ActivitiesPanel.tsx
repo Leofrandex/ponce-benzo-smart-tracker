@@ -7,6 +7,7 @@ import { addActivity, setActivityDone } from "@/app/lib/crm/mutations";
 import { ACTIVITY_LABEL, type ActivityType } from "@/app/lib/crm/types";
 import Segmented from "@/app/components/ui/Segmented";
 import { DatePicker } from "@/app/components/ui/DatePicker";
+import { Checkbox } from "@/app/components/ui/Checkbox";
 import SectionError from "@/app/components/ui/SectionError";
 
 const TYPES = Object.keys(ACTIVITY_LABEL) as ActivityType[];
@@ -55,8 +56,10 @@ export function ActivitiesPanel({ dealId, readOnly }: { dealId: string; readOnly
         {(data ?? []).map((a) => (
           <li key={a.activity_id} className="card" style={{ padding: "10px 12px", display: "flex", gap: "10px", alignItems: "flex-start" }}>
             {a.type === "recordatorio" && (
-              <input type="checkbox" aria-label="Hecho" checked={a.done} disabled={readOnly}
-                onChange={(e) => setActivityDone(a.activity_id, e.target.checked).then(() => refetch())} style={{ marginTop: "3px" }} />
+              <span style={{ marginTop: "2px" }}>
+                <Checkbox checked={a.done} label="Hecho" disabled={readOnly}
+                  onChange={(next) => setActivityDone(a.activity_id, next).then(() => refetch())} />
+              </span>
             )}
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: "var(--text-sm)", textDecoration: a.done ? "line-through" : undefined }}>{a.body}</p>
