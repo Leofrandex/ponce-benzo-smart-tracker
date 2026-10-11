@@ -35,7 +35,7 @@ tags:
 - Teclado: flechas mueven el día enfocado (±1 / ±7), `PageUp/PageDown` cambian de mes, `Enter`/`Espacio` eligen, `Esc` cierra y devuelve el foco al disparador. Clic fuera cierra.
 - Admite `min`/`max` opcionales y un botón "Limpiar" cuando el campo es opcional.
 - Valor: string `YYYY-MM-DD` (igual que el `input type="date"` actual) para no tocar queries ni mutaciones.
-- **Reemplaza los 6 campos nativos:** `TaskFilters` (desde/hasta → un `range`), `TimePeriodSelector` (desde/hasta → `range`), `ActivitiesPanel`, `NewDealModal`, página de oportunidad (`[dealId]`), `RestockFormModal`.
+- **Reemplaza los 6 campos nativos:** `TaskFilters` y `TimePeriodSelector` (dos campos `single` desde/hasta con `min`/`max` cruzados; se conserva el arrastre de fechas que ya hacen), `ActivitiesPanel`, `NewDealModal`, página de oportunidad (`[dealId]`), `RestockFormModal`.
 - Lógica pura testeable en `app/lib/ui/calendario.ts`: matriz del mes (semanas con lunes primero, días de relleno), movimiento por teclado con saltos de mes, y "dentro del rango".
 
 ## A2. Botón de crear pequeño (navy)
@@ -112,13 +112,19 @@ Se puede mencionar en:
 - **Sucursal:** `stores_read` suma `or fn_mencionado_en_store(store_id)`; `engagements_read` suma lo mismo. Insertar nota ya está permitido cuando `author_user_id = auth.uid()`. `stores_update` y contactos no cambian.
 - En la página de oportunidad, si el usuario no puede editar, se muestra en modo lectura (ya existe `readOnly`) y el nombre del cliente sale de la oportunidad; si su RLS oculta el cliente, se usa `contexto` de la mención.
 - El permiso no caduca.
+- El composer de notas se muestra a todo el que puede abrir la oportunidad (incluido quien solo lee); "solo lectura" deshabilita editar campos, etapa y marcar recordatorios.
+- El **Pipeline** (kanban/lista) sigue mostrando solo las oportunidades propias (o todas para gerencia): las ajenas donde te mencionaron no aparecen ahí, solo se abren desde la campanita o el enlace.
 
 ## B5. Campanita y bandeja
 
-- Ícono `Bell` en el pie del menú (encima de Configuración), con contador de no leídas (máx. "9+"). En el menú contraído queda solo el ícono con el punto/contador. En celular va en la hoja "Más" con el contador también en el botón "Más".
+- Ícono `Bell` en el pie del menú (encima de Configuración), con contador de no leídas (máx. "9+"). En el menú contraído queda solo el ícono con el punto/contador. En celular va en el encabezado superior (junto a la fecha), siempre visible.
 - Cuenta con `select count` sobre `mentions where read_at is null`; se refresca al cambiar de ruta, al volver a la pestaña (`visibilitychange`) y cada 60 s.
 - Al hacer clic abre un panel (popover en escritorio, hoja en celular) con las últimas 30 menciones: avatar con iniciales del autor, "**Autor** te mencionó en *contexto*", extracto y tiempo relativo. No leídas con punto navy. Clic → marca como leída y navega (`/panel/crm/oportunidades/{deal_id}` o `/panel/tiendas/{store_id}`). Botón "Marcar todas como leídas".
 - Mismo lenguaje visual que el resto (tokens, animación de apertura de A1).
+
+## B5b. Composer
+
+El campo muestra `@Nombre Apellido` mientras se escribe (nunca el token crudo); al guardar se convierte a token, con el nombre más largo primero y solo con borde de palabra. En notas de una línea Enter guarda salvo con la lista abierta; en multilínea Ctrl/⌘+Enter guarda.
 
 ## B6. Fuera de alcance
 
