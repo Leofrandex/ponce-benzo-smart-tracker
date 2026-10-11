@@ -1598,3 +1598,21 @@ button, input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   .sidebar.sidebar-ready, .sidebar-label, .sidebar-group-label::after { transition: none; }
 }
+
+/* ============================================================
+   LISTA ÚNICA DE CLIENTES (Spec Navegación §5.1)
+   ============================================================ */
+.clientes-tabla { padding: 0; overflow-x: auto; }
+.clientes-tabla table { min-width: 1100px; }
+/* La columna Cliente queda fija al deslizar. */
+.clientes-tabla th:first-child,
+.clientes-tabla td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-surface); box-shadow: 1px 0 0 var(--border); }
+.clientes-tabla td small { display: block; color: var(--text-muted); font-size: var(--text-xs); }
+.clientes-fila { cursor: pointer; }
+.clientes-fila:hover td { background: var(--bg-elevated); }
+.clientes-cards { display: none; list-style: none; margin: 0; padding: 0; flex-direction: column; gap: 8px; }
+.clientes-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; text-decoration: none; color: inherit; }
+@media (max-width: 767px) {
+  .clientes-tabla { display: none; }
+  .clientes-cards { display: flex; }
+}

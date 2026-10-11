@@ -61,7 +61,7 @@ export function NewClientModal({ open, onClose, onCreated }: { open: boolean; on
             <ul style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
               {hits.slice(0, 5).map((h) => (
                 <li key={h.client_id}>
-                  {h.es_mio ? <a href={`/panel/crm/clientes/${h.client_id}`}>{h.name}</a> : h.name}
+                  {h.es_mio ? <a href={`/panel/clientes/${h.client_id}`}>{h.name}</a> : h.name}
                   <span className="text-muted"> — {h.atendido_por ? `lo atiende ${h.atendido_por}` : "sin vendedor"}{h.es_mio ? " (tuyo)" : ""}</span>
                 </li>
               ))}

@@ -78,7 +78,7 @@ export default function DealPage() {
       <div>
         <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600 }}>{deal.title}</h1>
         <p className="text-muted text-sm" style={{ marginTop: "4px" }}>
-          <Link href={`/panel/crm/clientes/${deal.client_id}`}>{deal.client_name}</Link>
+          <Link href={`/panel/clientes/${deal.client_id}`}>{deal.client_name}</Link>
           {deal.client_status === "prospecto" && " (prospecto)"} · {formatUsd(deal.amount)} · {deal.owner_name}
         </p>
         {stage?.kind === "won" && deal.won_note && <p className="badge badge-success" style={{ marginTop: "8px" }}>Ganada: {deal.won_note}</p>}
