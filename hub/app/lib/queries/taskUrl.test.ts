@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseTaskParams, serializeTaskParams } from "./taskUrl";
+import { parseTaskParams, parseTareasTab, serializeTaskParams } from "./taskUrl";
 import { DEFAULT_TASK_FILTER, type TaskFilterValue } from "./taskFilters";
 
 const p = (qs: string) => new URLSearchParams(qs);
@@ -49,4 +49,16 @@ test("'30+' que llega como '30 ' (el + se decodifica como espacio) se interpreta
 
 test("antigüedad sin duplicados y en orden de tramos", () => {
   assert.deepEqual(parseTaskParams(p("antiguedad=30%2B,0-7,0-7")).antiguedad, ["0-7", "30+"]);
+});
+
+test("pestaña de Tareas: analiticas se escribe y se lee; tareas es la de por defecto y no se escribe", () => {
+  const v = { ...DEFAULT_TASK_FILTER, vendedor: "u1" };
+  const qs = serializeTaskParams(v, null, "analiticas");
+  const p = new URLSearchParams(qs);
+  assert.equal(p.get("tab"), "analiticas");
+  assert.equal(p.get("vendedor"), "u1");
+  assert.equal(new URLSearchParams(serializeTaskParams(v, null, "tareas")).get("tab"), null);
+  assert.equal(parseTareasTab("analiticas"), "analiticas");
+  assert.equal(parseTareasTab(null), "tareas");
+  assert.equal(parseTareasTab("otra"), "tareas");
 });

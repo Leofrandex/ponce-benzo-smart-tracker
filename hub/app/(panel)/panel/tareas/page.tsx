@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
   Clock,
@@ -23,6 +23,9 @@ import { TaskFilters } from "@/app/components/tareas/TaskFilters";
 import { TaskSummaryPanel } from "@/app/components/tareas/TaskSummary";
 import { TaskVisitDetail } from "@/app/components/tareas/TaskVisitDetail";
 import { TaskResolutionNote } from "@/app/components/tareas/TaskResolutionNote";
+import Segmented from "@/app/components/ui/Segmented";
+import { parseTareasTab, serializeTaskParams, type TareasTab } from "@/app/lib/queries/taskUrl";
+import type { TaskFilterValue } from "@/app/lib/queries/taskFilters";
 import { SkeletonTaskList, TareasSkeleton } from "@/app/components/ui/Skeleton";
 
 type TaskStatus = "open" | "resolved";
@@ -71,6 +74,13 @@ function TareasPageInner() {
 
   // Enlace directo: /panel/tareas?task=<id> abre esa tarea y la enfoca.
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = parseTareasTab(searchParams.get("tab"));
+  const irA = (t: TareasTab, f: TaskFilterValue = filter) => {
+    const qs = serializeTaskParams(f, searchParams.get("task"), t);
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
   const linkedId = searchParams.get("task");
   const linkedRef = useRef<HTMLDivElement | null>(null);
   const hasScrolledRef = useRef(false);
@@ -109,10 +119,15 @@ function TareasPageInner() {
         </p>
       </div>
 
-      {!loading && !error && (
-        <TaskSummaryPanel summary={summary} onPick={(patch) => setFilter({ ...filter, ...patch })} />
+      <Segmented<TareasTab> ariaLabel="Vista de tareas" value={tab} onChange={(t) => irA(t)} style={{ maxWidth: "320px" }}
+        options={[{ value: "tareas", label: "Tareas" }, { value: "analiticas", label: "Analíticas" }]} />
+
+      {tab === "analiticas" && !loading && !error && (
+        <TaskSummaryPanel summary={summary} onPick={(patch) => irA("tareas", { ...filter, ...patch })} />
       )}
 
+      {tab === "tareas" && (
+      <>
       {/* Filter chips */}
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
         {STATUS_FILTERS.map(({ key, label }) => (
@@ -126,6 +141,9 @@ function TareasPageInner() {
         ))}
       </div>
 
+      </>
+      )}
+
       {/* Filtros */}
       <div className="card" style={{ padding: "12px", display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "flex-end" }}>
         <TaskFilters value={filter} onChange={setFilter} options={options} vendedorDisabled={vendedorDisabled} />
@@ -137,11 +155,16 @@ function TareasPageInner() {
         )}
       </div>
 
+      {tab === "tareas" && (
+      <>
       {!loading && !error && (hasActiveFilters(filter) || filter.status !== DEFAULT_TASK_FILTER.status) && (
         <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
           <span>{describeTaskFilter(filter, options, filtered.length)}</span>
           <button className="filter-chip" onClick={() => setFilter(DEFAULT_TASK_FILTER)}>Quitar filtros</button>
         </div>
+      )}
+
+      </>
       )}
 
       {assigneesError && (
@@ -150,6 +173,8 @@ function TareasPageInner() {
         </div>
       )}
 
+      {tab === "tareas" && (
+      <>
       {linkedMissing && (
         <div className="card" style={{ padding: "10px 12px", fontSize: "var(--text-sm)", color: "var(--text-muted)" }}>
           La tarea enlazada no está disponible.
@@ -287,6 +312,16 @@ function TareasPageInner() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      </>
+      )}
+
+      {tab === "analiticas" && loading && (
+        <div role="status" aria-live="polite">
+          <span className="sr-only">Cargando analíticas…</span>
+          <SkeletonTaskList />
         </div>
       )}
 
