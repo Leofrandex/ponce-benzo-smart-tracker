@@ -44,7 +44,7 @@ El agente es responsable de mantener la coherencia y actualización del Segundo 
 
 ### ⚠️ Regla de Cierre: Actualización del Vault
 * **Actualizar el vault es SIEMPRE el último paso obligatorio de toda tarea o sesión de desarrollo antes de darla por finalizada.** No des una tarea por completada sin haber actualizado la documentación correspondiente en el vault (Bitácora, Roadmap, Pendientes, etc.).
-* **Protocolo Inbox V.O.L.T.:** Al finalizar una sesión o completar un hito, ESTÁ ESTRICTAMENTE PROHIBIDO hacer append al final del archivo tracker. Es OBLIGATORIO abrir la ruta `C:\Users\sebastian.castro\Documents\oito\V.O.L.T\volt_brain\oito\proyectos\poncebenzo\poncebenzo-tracker.md` y REEMPLAZAR únicamente el contenido de la sección `## 2. Estado Operativo` con los datos actualizados de la sesión. NUNCA alteres las secciones comerciales o financieras.
+* **Cierre de sesión:** ver la sección **Cierre de sesión (V.O.L.T.)** al final de este archivo.
 
 ### 📂 Estructura y Flexibilidad del Vault
 * Eres libre de modificar y crear nuevas carpetas o notas en el vault siempre que lo veas necesario para organizar mejor la información.
