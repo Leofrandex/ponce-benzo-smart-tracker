@@ -25,7 +25,7 @@ App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (ch
 
 ## Mapa del vault (base común)
 - **Pendientes** → [[pendientes/Pendientes|pendientes/Pendientes]] (la carpeta `pendientes/` es la pieza; no hay `pendientes.md` suelto).
-- **Decisiones** → `decisiones/`: [[decisiones/Registro de Decisiones|Registro de Decisiones]] (ADR-001…014).
+- **Decisiones** → `decisiones/`: [[decisiones/Registro de Decisiones|Registro de Decisiones]] (ADR-001…015; ADR-014 lo usa la rama `feat/sucursales-nuevas`).
 - **Bitácora** → [[bitacora]] (hitos del vault desde 2026-10-21). El registro por sesión sigue en `logs/`.
 - **Referencias** → no hay carpeta `referencias/`; hacen ese papel:
   - `resumen/`: [[resumen/Resumen General|Resumen General]] · [[resumen/Constitucion|Constitución]] (reglas inmutables y schemas) · [[resumen/Findings|Findings]].

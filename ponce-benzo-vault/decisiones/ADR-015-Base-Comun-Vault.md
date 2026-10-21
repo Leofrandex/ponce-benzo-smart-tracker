@@ -1,5 +1,5 @@
 ---
-title: "ADR-014: El vault adopta la base común de oito"
+title: "ADR-015: El vault adopta la base común de oito"
 date: 2026-10-21
 status: aceptado
 tags:
@@ -8,7 +8,7 @@ tags:
   - vault
 ---
 
-# ADR-014: El vault adopta la base común de oito
+# ADR-015: El vault adopta la base común de oito
 
 * **Estado**: `aceptado`
 * **Fecha**: 2026-10-21
