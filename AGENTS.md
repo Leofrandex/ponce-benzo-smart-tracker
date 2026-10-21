@@ -109,13 +109,9 @@ Usa los bloques de notas enriquecidas para enfatizar información clave:
 
 ---
 
-## Protocolo de Cierre de Sesión — Bóveda Central de Oito (V.O.L.T.)
+## Cierre de sesión (V.O.L.T.)
 
-Al TERMINAR cualquier sesión de trabajo en este proyecto, además de actualizar este vault local, es OBLIGATORIO sincronizar la Bóveda central en `C:\Users\sebastian.castro\Documents\oito\V.O.L.T\volt_brain\oito\` (agentes Claude: invocar la skill `cierre-sesion`; otros agentes: seguir estos pasos):
+Al terminar una sesión que cambió el **estado** del proyecto (dinero, alcance, fechas, compromisos con el cliente, fase o bloqueos), corre la skill `cierre-sesion` (`C:/Users/sebastian.castro/.claude/skills/cierre-sesion/SKILL.md`; otros agentes: lean ese archivo y sigan sus pasos). La skill encuentra el tracker de este proyecto en la Bóveda por su `vault_local` y actualiza bitácora, tracker e índice del área.
 
-1. **Prepend** (nunca append) una entrada nueva al inicio de `volt_brain/oito/proyectos/poncebenzo/poncebenzo-bitacora.md`: fecha + hecho / decidido / pendiente. Máximo ~10 líneas.
-2. **Reemplazar** el estado en `volt_brain/oito/proyectos/poncebenzo/poncebenzo-tracker.md`: frontmatter (`resumen`, `fase`, `siguiente_paso`, `updated`) y secciones. El tracker es estado PURO, sin historial.
-3. **Actualizar** la fila del proyecto en `volt_brain/oito/proyectos/index.md`.
-
-**Sube SIEMPRE:** dinero, alcance, fechas, compromisos con el cliente, cambios de fase, bloqueos. **NO sube NUNCA:** detalle técnico (nodos, bugs, código, specs) — eso vive aquí y V.O.L.T. lo consulta vía el puntero `vault_local` del tracker central. Mantén al día el archivo de entrada de este vault (ponce-benzo-vault/Home.md): es la puerta que V.O.L.T. usa para profundizar.
-
+- **Sube solo estado.** El detalle técnico (código, bugs, nodos, specs) **nunca** sube: se queda en este vault.
+- El hook Stop de `.claude/settings.json` (`V.O.L.T/hooks/cierre-aviso.mjs`) solo **avisa** si el vault cambió hoy y la bitácora central no; no bloquea. Sesiones de solo lectura o de solo código sin cambio de estado terminan sin cierre.
