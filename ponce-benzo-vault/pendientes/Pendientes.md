@@ -13,12 +13,37 @@ Este documento almacena las preguntas por resolver, datos necesarios por parte d
 
 ---
 
+## 💼 CRM — Fase 1 (aprobado 2026-10-09)
+
+- [ ] Elegir el modo de ejecución del plan `docs/superpowers/plans/2026-10-09-crm-fase1.md`.
+- [ ] Confirmar el rol de Jollalvis en el CRM (el plan asume `gerencia`).
+- [ ] Aplicar las migraciones `tools/migraciones/2026-10-09-crm-0{1..4}-*.sql` con OK, una por una, y correr `tools/check_crm_fase1.sql`.
+- [ ] Fijar con Diego la fecha de la primera demo.
+
+---
+
+## 👥 Personal (2026-10-07)
+
+- [x] Donovan Aponte (`daponte@`) reemplaza a Milagros: clientes, subordinados y tareas abiertas traspasados. Milagros inactiva. Ver [[logs/Log-2026-10-07|Log 2026-10-07]].
+- [x] LOCATEL asignado a María Rodríguez.
+- [x] ~~**Rutas nuevas recibidas (7-oct), sin cargar.**~~ ✅ *(2026-10-25)* Las reemplazó el CSV `rutas_tracker.csv`, ya cargado: 7 mercaderistas, Caracas, Zulia y Anzoátegui, del 26-oct al 31-dic. Ver [[logs/Log-2026-10-25|Log 2026-10-25]].
+- [ ] **2 PDV del CSV sin cargar**: "Paramo" sin sucursal (William) y "Excelsior Gama" sin sucursal (Carlos Zurita). El usuario lo está preguntando. Se cargan con `OVERRIDES` en `tools/cargar-rutas-csv.ts`.
+- [ ] **GPS de 19 tiendas nuevas** cargadas sin coordenada ([[decisiones/ADR-016-Sucursales-Sin-GPS|ADR-016]]). Se completan desde la ficha en el hub.
+- [ ] Asignar asesor comercial a las 17 cadenas nuevas del CSV (Farmacias SAAS, Alkosto, Todo Hogar…).
+- [ ] Build de la APK con el check-in que tolera tiendas sin GPS.
+- [ ] Confirmar nombres completos: Eugenio ya es "Eugenio Gallardo"; falta Faria/Farías y Daniel Peraza Villegas.
+- [ ] Entregar contraseñas temporales en privado.
+- [ ] CRM: que el admin asigne clientes a vendedores (varios por cliente ya está soportado en datos) y dé de alta usuarios desde el hub.
+
+---
+
 ## 🎨 Auditoría UX smart-ux (2026-09-29)
 
 > [!IMPORTANT]
 > Informe completo en `.smart-ux/auditoria.md` (raíz del repo): 77 hallazgos (16 alta, 34 media, 27 baja), método solo código, commit `1cb9bbf`. Se aplica con `/smart-ux:aplicar`.
 
-- [x] Altas aplicadas el 2026-09-29 (15 de 16, ver [[logs/Log-2026-09-29|Log 2026-09-29]]). Queda **SX-016** (perfil móvil con cifras fijas en 0), un decide que el usuario dejó sin tocar.
+- [x] Altas aplicadas el 2026-09-29 (15 de 16, ver [[logs/Log-2026-09-29|Log 2026-09-29]]). ~~Queda **SX-016** (perfil móvil con cifras fijas en 0)~~: resuelto el 2026-11-12 con el rediseño del perfil ([[logs/Log-2026-11-12|Log 2026-11-12]]).
+- [ ] Perfil móvil nuevo, publicado por OTA `01a1d0a8…` el 2026-11-12: confirmarlo en un teléfono real (sobre todo el anillo de avance) y revisar que las jornadas traigan ese `ota_update_id`.
 - [x] Hub publicado el 29-sep (altas y tipografía [[decisiones/ADR-010-Tipografia-Hub|ADR-010]]).
 - [ ] Revisarlo en pantalla (escritorio y teléfono): "Más", filtros del mapa, errores con Reintentar, tipografía. La app móvil **no se toca**: sus cambios quedaron en `.smart-ux/mobile-altas-2026-09-29.patch`. BUG-030 sigue presente en la app.
 - [ ] Siguiente: `/smart-ux:aplicar media` (34 hallazgos). La lista "Nuevos (sin auditar)" está al final del informe.
@@ -45,7 +70,7 @@ Fuente: [[largo-plazo/Reunion 2026-09-25 - Ajustes Tracker y Pipeline|Resumen de
 4. [x] **Clientes y tiendas** ✅ *(Bloque 5, publicado en producción el 2026-09-27)*: filtros por estado, municipio y vendedor en la URL; Tiendas con columna "Última visita". Clasificación ABC sigue esperando la data de P&B. Ver [[logs/Log-2026-09-27|Log 2026-09-27]].
 5. [x] **Dashboard dentro de Tareas** ✅ *(Bloque 1, publicado en producción el 2026-09-27)*: resumen reactivo con abiertas por antigüedad, tabla por vendedor y ranking de quiebres. Los filtros viven en la URL. Ver [[logs/Log-2026-09-27|Log 2026-09-27]].
 6. [x] **Rediseñar los filtros del mapa** ✅ *(Bloque 5, publicado en producción el 2026-09-27)*: agrupado por cadena, "todas/ninguna", buscador, vendedor, resumen y filtros en la URL. Ver [[logs/Log-2026-09-27|Log 2026-09-27]].
-7. [ ] **Móvil — app 1.3.0** 🟡 *(Bloque 7, publicado 2026-09-28: hub + APK 1.3.0 listo)*: fotos livianas con reintento sin re-subir, productos repuestos, versión reportada y columna "App" en el panel. Falta instalar el APK (https://expo.dev/artifacts/eas/rWHqxwkfzUaTqNTskYdJemQ0KQZMB27UphXoM2yV8R0.apk) en los 5 teléfonos y verificar en campo a la semana. Ver [[logs/Log-2026-09-28|Log 2026-09-28]]. — Antes: **foto obligatoria**: 🔎 *(2026-09-26)* la app ya la exige desde `3d5cc69`. El problema real era `BUG-029`: las fotos se subían pero no quedaban enlazadas; ya se corrigió en el servidor y se recuperaron 632 visitas. Queda para la versión móvil: comprimir fotos, dar más plazo con mala señal, reportar la versión de la app y actualizar a Willian (tiene una versión anterior al 15-jul). La nota "falta distribuir la app" estaba desactualizada: 4 de 5 teléfonos ya tienen la versión del 17-ago.
+7. [ ] **Móvil — app 1.3.0** 🟡 *(Bloque 7, publicado 2026-09-28: hub + APK 1.3.0 listo)*: fotos livianas con reintento sin re-subir, productos repuestos, versión reportada y columna "App" en el panel. **Reemplazada por la 1.3.2** *(2026-10-26: sucursales sin GPS, teléfono compartido (BUG-034), textos en español de Venezuela; la 1.3.1 quedó superada el mismo día)*: falta instalar el APK (https://expo.dev/artifacts/eas/nYY865pNOLD1yEPmvhfYNyy4Wq_OPS6it-05rbve3Bk.apk, vence el 9-nov; el de la 1.3.0 ya da 404) en los 7 teléfonos, verificar en campo y luego subir `VERSION_VIGENTE` a 1.3.2 en el hub. Ver [[logs/Log-2026-09-28|Log 2026-09-28]]. — Antes: **foto obligatoria**: 🔎 *(2026-09-26)* la app ya la exige desde `3d5cc69`. El problema real era `BUG-029`: las fotos se subían pero no quedaban enlazadas; ya se corrigió en el servidor y se recuperaron 632 visitas. Queda para la versión móvil: comprimir fotos, dar más plazo con mala señal, reportar la versión de la app y actualizar a Willian (tiene una versión anterior al 15-jul). La nota "falta distribuir la app" estaba desactualizada: 4 de 5 teléfonos ya tienen la versión del 17-ago.
 8. [x] **Reposiciones** ✅ *(Bloque 6, publicado en producción el 2026-09-28)*: "Última reposición" con días desde, registro desde la ficha (vendedor/admin) con fecha, productos y nota, y pestaña de historial. Productos repuestos desde la app llegan con el Bloque 7. Ver [[decisiones/ADR-009-Reposiciones-Como-Registro-Propio|ADR-009]].
 9. [ ] **Catálogo Corpañal**: segundo catálogo (P&B solo hace el trade marketing, no vende). El mercaderista ve productos de P&B y de Corpañal; hace falta una vista solo Corpañal. Diego envía la lista de productos.
 10. [x] **Anomalías por producto** ✅ *(Bloque 1)*: filtros por anomalía, producto y línea (`products.line`, que se edita en el Bloque 3) y ranking "Más quiebres de stock".
@@ -70,6 +95,8 @@ Verificado contra Supabase el mismo día: migración del 31-ago (columnas de not
 
 ### ⏳ Queda por hacer
 1. ~~Desplegar el hub~~ ✅ commits `b2579d9` (ronda 31-ago) y `0b27dbb` (BUG-027) en `master`; deploy de producción en Vercel **READY** el 6-sep desde el monorepo (`ponce-benzo-hub.vercel.app`).
+   - [x] Dominio `ponce-benzo.oitove.com` en vivo (11-nov): CNAME `ponce-benzo` → `9e153d18f11ca7aa.vercel-dns-017.com.` en Google Cloud DNS (zona `oitove.com`). El cert SSL no se emitió solo; se forzó con `issue_cert` de Vercel (`cert_2ofl5fAkZFPRwn3JJ3ut5ldF`, autoRenew).
+   - [x] Agregar `https://ponce-benzo.oitove.com/**` en Supabase Auth → URL Configuration → Redirect URLs.
 2. **Investigar el tracking en background de Willian Fermín**: dejó de emitir pings a las 13:33 UTC del 4-sep pero siguió registrando visitas hasta las 19:37 UTC.
 3. **APK nueva**: el cambio de pestañas del [[decisiones/ADR-008-Cuenta-Maestra-Colaborador|ADR-008]] es de cliente.
 

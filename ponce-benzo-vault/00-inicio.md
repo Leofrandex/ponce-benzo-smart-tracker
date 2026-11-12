@@ -5,7 +5,7 @@ tags:
   - home
   - moc
   - ponce-benzo
-updated: 2026-10-21
+updated: 2026-11-12
 ---
 
 # Ponce & Benzo (Ponzivenzo Smart Tracker) — Inicio
@@ -14,18 +14,27 @@ updated: 2026-10-21
 > Punto de entrada del vault (base común de oito). Reglas del proyecto: `CLAUDE.md` / `AGENTS.md` en la raíz de `ponce-benzo/`. Estado agregado en la Bóveda: `volt_brain/oito/proyectos/ponce-benzo/ponce-benzo-tracker.md`. El mapa de siempre sigue vivo en [[Home]].
 
 ## Qué es
-App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (check-in con foto y GPS, modo offline) y un **hub** web de supervisión (dashboard, tareas, mapa, clientes) que ahora suma un **pipeline de ventas (CRM)**. Stack: hub en Next.js (`hub/`), app móvil en Expo (`mobile/`), Supabase con PostGIS. Detalle: [[resumen/Resumen General|Resumen General]].
+App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (check-in con foto y GPS, modo offline) y un **hub** web de supervisión (dashboard, tareas, mapa, clientes; en `https://ponce-benzo.oitove.com` desde el 11-nov) que ahora suma un **pipeline de ventas (CRM)**. Stack: hub en Next.js (`hub/`), app móvil en Expo (`mobile/`), Supabase con PostGIS. Detalle: [[resumen/Resumen General|Resumen General]].
 
-## Estado actual (del tracker, 2026-10-15)
-- **Fase:** piloto en campo (Fase 3 del [[roadmap/Roadmap|Roadmap]]) + CRM Fase 1 y navegación nueva del hub construidas, sin publicar.
+## Último estado (2026-11-06, rama `master`, worktree `ponce-benzo-rutas-fijas`)
+- App 1.4.0 corregida por OTA: fotos y banner pasaron en un teléfono de prueba. El APK del equipo sigue sin compilar y el link no se envía todavía.
+- Rutas de Elvis, Willian y Carlos Zurita reemplazadas de forma permanente desde el 9-nov (`Rutas_Caracas_9-13nov_v3.csv`); 48 tiendas activas de Caracas quedan sin ruta, por confirmar con el negocio.
+- Detalle en `master`: `logs/Log-2026-11-06.md`, `decisiones/ADR-018-Actualizaciones-OTA.md` y la sección "App 1.4.0 y OTA" de `pendientes/Pendientes.md`.
+
+## Estado anterior (del tracker, 2026-10-26)
+- **Fase:** piloto en campo (Fase 3 del [[roadmap/Roadmap|Roadmap]]), que desde el 25-oct incluye Maracaibo y Barcelona: 7 mercaderistas y rutas cargadas del 26-oct al 31-dic ([[logs/Log-2026-10-25|Log 2026-10-25]]). Además, CRM Fase 1 y navegación nueva del hub construidas, sin publicar.
+- **26-oct** ([[logs/Log-2026-10-26|Log 2026-10-26]]):
+  - Ruta semanal por mercaderista publicada en el hub.
+  - Reporte suelto arreglado en la base ([[bugs/Registro de Bugs|BUG-033]]).
+  - App **1.3.2** compilada para instalar: teléfono compartido ([[bugs/Registro de Bugs|BUG-034]]), tiendas sin GPS y textos en español de Venezuela.
 - **Dinero:** CRM aprobado el 9-oct ($2.000 en 40/30/30, anticipo de $800 pendiente) y mantenimiento unificado de $250/mes.
 - **Siguiente paso:** aplicar y publicar la captura de sucursales nuevas (APK 1.4.0); ajustes visuales del CRM y publicar Fase 1 + navegación juntos; luego menciones con @.
-- **Bloqueos:** datos de las 85 tiendas de Maracaibo/Barcelona (cliente); DNS de `ponce-benzo.com` para el correo por tarea; instalar la app en los teléfonos.
+- **Bloqueos:** GPS de 19 tiendas nuevas y 2 PDV del CSV sin sucursal (cliente); DNS de `ponce-benzo.com` para el correo por tarea; instalar la app 1.3.2 en los 7 teléfonos (el link vence el 9-nov).
 - Lo vivo: [[pendientes/Pendientes|Pendientes]].
 
 ## Mapa del vault (base común)
 - **Pendientes** → [[pendientes/Pendientes|pendientes/Pendientes]] (la carpeta `pendientes/` es la pieza; no hay `pendientes.md` suelto).
-- **Decisiones** → `decisiones/`: [[decisiones/Registro de Decisiones|Registro de Decisiones]] (ADR-001…015; ADR-014 lo usa la rama `feat/sucursales-nuevas`).
+- **Decisiones** → `decisiones/`: [[decisiones/Registro de Decisiones|Registro de Decisiones]] (ADR-001…016; ADR-014 lo usa la rama `feat/sucursales-nuevas`).
 - **Bitácora** → [[bitacora]] (hitos del vault desde 2026-10-21). El registro por sesión sigue en `logs/`.
 - **Referencias** → no hay carpeta `referencias/`; hacen ese papel:
   - `resumen/`: [[resumen/Resumen General|Resumen General]] · [[resumen/Constitucion|Constitución]] (reglas inmutables y schemas) · [[resumen/Findings|Findings]].

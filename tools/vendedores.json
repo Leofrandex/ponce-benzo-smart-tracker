@@ -5,7 +5,7 @@
       "full_name": "Elvis Rondón",
       "email": "erondon@ponce-benzo.com",
       "role": "merchandiser",
-      "supervisor_email": "mfernandez@ponce-benzo.com",
+      "supervisor_email": "daponte@ponce-benzo.com",
       "excel_aliases": [
         "ELVIS RONDON"
       ]
@@ -14,7 +14,7 @@
       "full_name": "Willian Fermín",
       "email": "wfermin@ponce-benzo.com",
       "role": "merchandiser",
-      "supervisor_email": "mfernandez@ponce-benzo.com",
+      "supervisor_email": "daponte@ponce-benzo.com",
       "excel_aliases": [
         "WILLIAN FERMIN",
         "WILLIAM FERMIN"
@@ -24,7 +24,7 @@
       "full_name": "Eduward Martínez",
       "email": "emartinez@ponce-benzo.com",
       "role": "merchandiser",
-      "supervisor_email": "mfernandez@ponce-benzo.com",
+      "supervisor_email": "daponte@ponce-benzo.com",
       "excel_aliases": [
         "EDUWARD MARTINEZ",
         "EDUWARD MARTÍNEZ"
@@ -34,7 +34,7 @@
       "full_name": "Carlos Zurita",
       "email": "czurita@ponce-benzo.com",
       "role": "merchandiser",
-      "supervisor_email": "mfernandez@ponce-benzo.com",
+      "supervisor_email": "daponte@ponce-benzo.com",
       "excel_aliases": [
         "CARLOS ZURITA",
         "CARLOS  ZURITA"
@@ -43,17 +43,16 @@
     {
       "full_name": "Jonathan Fernández",
       "email": "jfernandez@ponce-benzo.com",
-      "role": "merchandiser",
-      "supervisor_email": "mfernandez@ponce-benzo.com",
+      "role": "vendedor",
+      "supervisor_email": "daponte@ponce-benzo.com",
       "excel_aliases": [
         "JONATHAN FERNANDEZ",
         "JONATHAN FERNÁNDEZ"
-      ],
-      "is_supervisor": true
+      ]
     },
     {
-      "full_name": "Milagros Fernández",
-      "email": "mfernandez@ponce-benzo.com",
+      "full_name": "Donovan Aponte",
+      "email": "daponte@ponce-benzo.com",
       "role": "vendedor",
       "supervisor_email": "raponte@ponce-benzo.com",
       "excel_aliases": [
@@ -61,7 +60,16 @@
         "MILAGROS FERNÁNDEZ",
         "MILAGROS FERNANDEZ 10",
         "MILAGROS FERNANDEZ 30"
-      ]
+      ],
+      "_comment": "2026-10-07: reemplaza a Milagros Fernández (mfernandez@, inactiva y con login bloqueado). Hereda sus alias de Excel para que una re-ingesta asigne a Donovan los clientes que el Excel aun pone a nombre de Milagros."
+    },
+    {
+      "full_name": "Diana Delgado",
+      "email": "ddelgado@ponce-benzo.com",
+      "role": "vendedor",
+      "supervisor_email": "raponte@ponce-benzo.com",
+      "excel_aliases": [],
+      "_comment": "Alta 2026-11-04. Gerente de zona, mismo rol y supervisora que Andreina Rangel y Dubraska Pérez. Sin clientes asignados todavia."
     },
     {
       "full_name": "Rosli Aponte",
@@ -80,10 +88,18 @@
       "excel_aliases": []
     },
     {
+      "full_name": "Jollalvis",
+      "email": "jollalvis@ponce-benzo.com",
+      "role": "admin",
+      "supervisor_email": null,
+      "excel_aliases": [],
+      "_comment": "Alta 2026-10-07, mismo rol que Rosli (admin). Nombre completo por confirmar."
+    },
+    {
       "full_name": "María Rodríguez",
       "email": "aliadocomercialcaracas@ponce-benzo.com",
       "role": "vendedor",
-      "supervisor_email": "mfernandez@ponce-benzo.com",
+      "supervisor_email": "daponte@ponce-benzo.com",
       "excel_aliases": [
         "MARIA RODRIGUEZ"
       ]
@@ -92,7 +108,7 @@
       "full_name": "Betsy Castro",
       "email": "bcastro@ponce-benzo.com",
       "role": "vendedor",
-      "supervisor_email": "mfernandez@ponce-benzo.com",
+      "supervisor_email": "daponte@ponce-benzo.com",
       "excel_aliases": [
         "BETSY CASTRO"
       ]
@@ -133,6 +149,30 @@
       "supervisor_email": null,
       "excel_aliases": [],
       "_comment": "Cuenta MAESTRA COMPARTIDA (2026-08-31). La usa la direccion para registrar recorridos desde la app movil, en lugar de que cada admin entre con su cuenta personal. No tiene ruta propia: la app la abre directo en 'Reporte suelto'. Sin alias de Excel: nunca se le cruzan tiendas ni rutas."
+    },
+    {
+      "full_name": "Eugenio",
+      "email": "eugeniointel@gmail.com",
+      "role": "merchandiser",
+      "supervisor_email": "daponte@ponce-benzo.com",
+      "excel_aliases": [],
+      "_comment": "Alta 2026-10-07, sin ruta todavia (Diego la comparte en los proximos dias)."
+    },
+    {
+      "full_name": "Daniel Peraza Villegas",
+      "email": "danielperazavillegas@gmail.com",
+      "role": "merchandiser",
+      "supervisor_email": "daponte@ponce-benzo.com",
+      "excel_aliases": [],
+      "_comment": "Alta 2026-10-07, sin ruta todavia (Diego la comparte en los proximos dias)."
+    },
+    {
+      "full_name": "Carlos Alfonso Faria",
+      "email": "carlosalfonsofaria@gmail.com",
+      "role": "merchandiser",
+      "supervisor_email": "daponte@ponce-benzo.com",
+      "excel_aliases": [],
+      "_comment": "Alta 2026-10-07, sin ruta todavia (Diego la comparte en los proximos dias)."
     }
   ]
 }
