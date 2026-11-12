@@ -44,7 +44,7 @@ export default function DealPage() {
 
   if (error) return <SectionError what="la oportunidad" detail={error} onRetry={refetch} />;
   if (loading) return <DetailSkeleton back="Pipeline" />;
-  if (!deal) return <div className="empty-state"><p>No encontramos esta oportunidad o no tenés acceso.</p><Link href="/panel/crm">Volver al pipeline</Link></div>;
+  if (!deal) return <div className="empty-state"><p>No encontramos esta oportunidad o no tienes acceso.</p><Link href="/panel/crm">Volver al pipeline</Link></div>;
 
   const canEdit = manager || deal.owner_user_id === profile?.id;
   const stage = (stages ?? []).find((s) => s.stage_id === deal.stage_id);

@@ -30,8 +30,8 @@ export function CloseDealModal({ open, kind, reasons, onCancel, onConfirm }: {
   if (!open) return null;
 
   const confirm = async () => {
-    if (kind === "won" && !note.trim()) { setError("Escribí la nota de cierre."); return; }
-    if (kind === "lost" && !reason) { setError("Elegí un motivo."); return; }
+    if (kind === "won" && !note.trim()) { setError("Escribe la nota de cierre."); return; }
+    if (kind === "lost" && !reason) { setError("Elige un motivo."); return; }
     setSaving(true);
     const err = await onConfirm(kind === "won" ? { won_note: note.trim() } : { lost_reason_id: reason });
     setSaving(false);
@@ -50,7 +50,7 @@ export function CloseDealModal({ open, kind, reasons, onCancel, onConfirm }: {
               placeholder="Contrato firmado, orden de compra, acuerdo…" style={{ width: "100%", resize: "vertical" }} autoFocus />
           </div>
         ) : (
-          <Select label="Motivo *" value={reason} placeholder="Elegí un motivo"
+          <Select label="Motivo *" value={reason} placeholder="Elige un motivo"
             options={reasons.map((r) => ({ value: r.lost_reason_id, label: r.name }))} onChange={setReason} />
         )}
         {error && <p role="alert" style={{ color: "var(--danger)", fontSize: "var(--text-sm)" }}>{error}</p>}

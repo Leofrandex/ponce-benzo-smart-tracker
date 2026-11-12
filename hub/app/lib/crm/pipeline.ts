@@ -70,18 +70,18 @@ export function dealsQueCierran(deals: DealRow[], myId: string, hoy: string, dia
 }
 
 const DB_ERRORS: [string, string][] = [
-  ["ganado_requiere_nota", "Para marcarla como ganada escribí la nota de cierre (contrato o justificación)."],
-  ["perdido_requiere_motivo", "Para marcarla como perdida elegí un motivo."],
-  ["no_se_cambia_cliente", "Una oportunidad no puede cambiar de cliente. Creá una nueva."],
+  ["ganado_requiere_nota", "Para marcarla como ganada escribe la nota de cierre (contrato o justificación)."],
+  ["perdido_requiere_motivo", "Para marcarla como perdida elige un motivo."],
+  ["no_se_cambia_cliente", "Una oportunidad no puede cambiar de cliente. Crea una nueva."],
   ["contacto_de_otro_cliente", "Ese contacto es de otro cliente."],
   ["sucursal_de_otro_cliente", "Esa sucursal es de otro cliente."],
   ["contacto_cliente_distinto", "La sucursal elegida es de otro cliente."],
-  ["dueno_sin_cliente", "Ese vendedor no atiende este cliente. Asignale el cliente en Configuración o elegí a otro."],
+  ["dueno_sin_cliente", "Ese vendedor no atiende este cliente. Asígnale el cliente en Configuración o elige a otro."],
   ["sucursal_sin_cliente", "Esta sucursal no tiene cliente asignado; no se le pueden cargar contactos."],
   ["cliente_existe", "Ese cliente ya existe. Buscalo y pedile acceso a quien lo atiende."],
-  ["nombre_vacio", "Escribí el nombre del cliente."],
+  ["nombre_vacio", "Escribe el nombre del cliente."],
   ["sin_acceso_crm", "Tu usuario no tiene acceso a Ventas."],
-  ["row-level security", "No tenés permiso para hacer esto."],
+  ["row-level security", "No tienes permiso para hacer esto."],
 ];
 
 export function dbErrorMessage(msg: string): string {

@@ -36,9 +36,9 @@ export function NewDealModal({ open, stages, clients, users, canPickOwner, myId,
 
   const save = async () => {
     const n = Number(amount.replace(",", "."));
-    if (!title.trim()) return setError("Escribí un nombre para la oportunidad.");
-    if (!clientId) return setError("Elegí el cliente.");
-    if (!type) return setError("Elegí el tipo de negocio.");
+    if (!title.trim()) return setError("Escribe un nombre para la oportunidad.");
+    if (!clientId) return setError("Elige el cliente.");
+    if (!type) return setError("Elige el tipo de negocio.");
     if (!Number.isFinite(n) || n < 0) return setError("El monto debe ser un número positivo.");
     if (!openStages[0]) return setError("El pipeline no tiene etapas abiertas.");
     setSaving(true);
@@ -62,12 +62,12 @@ export function NewDealModal({ open, stages, clients, users, canPickOwner, myId,
         </div>
         <div style={{ display: "flex", gap: "8px", alignItems: "flex-end" }}>
           <div style={{ flex: 1 }}>
-            <Select label="Cliente *" value={clientId} placeholder="Elegí un cliente" onChange={setClientId}
+            <Select label="Cliente *" value={clientId} placeholder="Elige un cliente" onChange={setClientId}
               options={clients.map((c) => ({ value: c.client_id, label: c.status === "prospecto" ? `${c.name} (prospecto)` : c.name }))} />
           </div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onNewClient}>+ Cliente nuevo</button>
         </div>
-        <Select label="Tipo de negocio *" value={type} placeholder="Elegí el tipo" onChange={(v) => setType(v as DealType)}
+        <Select label="Tipo de negocio *" value={type} placeholder="Elige el tipo" onChange={(v) => setType(v as DealType)}
           options={DEAL_TYPES.map((t) => ({ value: t, label: DEAL_TYPE_LABEL[t] }))} />
         <div style={{ display: "flex", gap: "8px" }}>
           <div style={{ flex: 1 }}>

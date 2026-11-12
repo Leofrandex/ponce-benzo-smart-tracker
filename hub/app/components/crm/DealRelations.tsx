@@ -64,9 +64,9 @@ export function DealRelations({ dealId, clientId, readOnly }: { dealId: string; 
         </div>
         {!readOnly && (
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "flex-end" }}>
-            <Select label="Contacto" value={contactId} placeholder="Elegí" onChange={setContactId}
+            <Select label="Contacto" value={contactId} placeholder="Elige" onChange={setContactId}
               options={(clientContacts.data ?? []).map((c) => ({ value: c.contact_id, label: c.role_title ? `${c.full_name} (${c.role_title})` : c.full_name }))} />
-            <Select label="Rol" value={role} placeholder="Elegí" onChange={(v) => setRole(v as ContactRole)}
+            <Select label="Rol" value={role} placeholder="Elige" onChange={(v) => setRole(v as ContactRole)}
               options={ROLES.map((r) => ({ value: r, label: CONTACT_ROLE_LABEL[r] }))} />
             <button type="button" className="btn btn-secondary btn-sm" disabled={!contactId || !role}
               onClick={() => run(setDealContact(dealId, contactId, role as ContactRole), contacts.refetch).then(() => { setContactId(""); setRole(""); })}>
@@ -86,7 +86,7 @@ export function DealRelations({ dealId, clientId, readOnly }: { dealId: string; 
         </div>
         {!readOnly && (
           <div style={{ display: "flex", gap: "8px", alignItems: "flex-end" }}>
-            <Select label="Producto o línea" value={productOrLine} placeholder="Elegí" onChange={setProductOrLine} options={productOptions} />
+            <Select label="Producto o línea" value={productOrLine} placeholder="Elige" onChange={setProductOrLine} options={productOptions} />
             <button type="button" className="btn btn-secondary btn-sm" disabled={!productOrLine}
               onClick={() => run(addDealProduct(dealId, productOrLine.startsWith("linea:") ? { line: productOrLine.slice(6) } : { product_id: productOrLine }), products.refetch).then(() => setProductOrLine(""))}>
               Agregar
@@ -105,7 +105,7 @@ export function DealRelations({ dealId, clientId, readOnly }: { dealId: string; 
         </div>
         {!readOnly && (clientStores.data ?? []).length > 0 && (
           <div style={{ display: "flex", gap: "8px", alignItems: "flex-end" }}>
-            <Select label="Sucursal" value={storeId} placeholder="Elegí" onChange={setStoreId}
+            <Select label="Sucursal" value={storeId} placeholder="Elige" onChange={setStoreId}
               options={(clientStores.data ?? []).map((s) => ({ value: s.store_id, label: s.name }))} />
             <button type="button" className="btn btn-secondary btn-sm" disabled={!storeId}
               onClick={() => run(addDealStore(dealId, storeId), stores.refetch).then(() => setStoreId(""))}>Agregar</button>
