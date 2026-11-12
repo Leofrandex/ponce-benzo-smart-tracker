@@ -6,6 +6,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { hasCrmRole } from "@/app/lib/modules";
+import { canConfigure } from "@/app/lib/roles";
+import { createClient } from "@/app/lib/mutations/clients";
+import { ClientFormModal } from "@/app/components/clientes/ClientFormModal";
+import { CargaMasivaPanel } from "@/app/components/carga/CargaMasivaPanel";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { fetchStoreGeo } from "@/app/lib/queries/clients";
 import { opcionesGeoClientes } from "@/app/lib/queries/clientFilters";
@@ -33,13 +37,22 @@ function EstadoBadge({ status }: { status: ClienteResumen["status"] }) {
 const canal = (c: string | null) => (c ? CHANNEL_LABELS[c] ?? c : "—");
 
 function ClientesInner() {
-  const { modules } = useAuth();
+  const { modules, profile } = useAuth();
   const ventas = hasCrmRole(modules);
+  // Admin crea clientes con los obligatorios y hace carga masiva; ventas crea prospectos.
+  const admin = canConfigure(profile?.role);
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const qs = sp.toString();
   const f = useMemo(() => parseListaParams(new URLSearchParams(qs)), [qs]);
+  const vista = admin && sp.get("vista") === "carga" ? "carga" : "lista";
+  const setVista = (v: "lista" | "carga") => {
+    const p = new URLSearchParams(qs);
+    if (v === "carga") p.set("vista", "carga"); else p.delete("vista");
+    const next = p.toString();
+    router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+  };
   const setF = (next: ClientesListaFiltro) => {
     const s = serializeListaParams(next);
     router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
@@ -85,11 +98,19 @@ function ClientesInner() {
             {hayFiltros ? `${rows.length} de ${data.length} clientes` : `${data.length} clientes`}
           </p>
         </div>
-        {ventas && (
+        {(admin || ventas) && vista === "lista" && (
           <button type="button" className="btn-crear" onClick={() => setCreating(true)}><Plus size={14} /> Cliente nuevo</button>
         )}
       </div>
 
+      {admin && (
+        <Segmented ariaLabel="Vista de clientes" value={vista} onChange={setVista} style={{ maxWidth: "360px" }}
+          options={[{ value: "lista", label: "Clientes" }, { value: "carga", label: "Carga masiva" }]} />
+      )}
+
+      {vista === "carga" ? (
+        <CargaMasivaPanel tipo="clientes" onCargado={() => void refetch()} />
+      ) : (<>
       <div className="card" style={{ padding: "12px", display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "flex-end" }}>
         <input className="form-input" aria-label="Buscar cliente" placeholder="Buscar por nombre o RIF" value={f.q}
           onChange={(e) => setF({ ...f, q: e.target.value })} style={{ maxWidth: "260px" }} />
@@ -169,8 +190,20 @@ function ClientesInner() {
         </div>
       )}
 
+      </>)}
+
+      {admin ? (
+        <ClientFormModal open={creating} onClose={() => setCreating(false)}
+          onSave={async (input) => {
+            const { error } = await createClient(input);
+            if (error) return { error };
+            await refetch();
+            return {};
+          }} />
+      ) : (
       <NewClientModal open={creating} onClose={() => setCreating(false)}
         onCreated={async (id) => { setCreating(false); await refetch(); abrir(id); }} />
+      )}
     </>
   );
 }

@@ -15,9 +15,11 @@ Este documento almacena las preguntas por resolver, datos necesarios por parte d
 
 ## 💼 CRM — Fase 1 (aprobado 2026-10-09)
 
-- [ ] Elegir el modo de ejecución del plan `docs/superpowers/plans/2026-10-09-crm-fase1.md`.
+- [x] Plan `docs/superpowers/plans/2026-10-09-crm-fase1.md` ejecutado en la rama `feat/crm-fase1` (2026-10-09/11).
 - [ ] Confirmar el rol de Jollalvis en el CRM (el plan asume `gerencia`).
-- [ ] Aplicar las migraciones `tools/migraciones/2026-10-09-crm-0{1..4}-*.sql` con OK, una por una, y correr `tools/check_crm_fase1.sql`.
+- [x] Migraciones `tools/migraciones/2026-10-09-crm-0{1..4}-*.sql` aplicadas en producción (verificado el 2026-11-12: `deals`, `pipeline_stages`, `user_modules`, `deal_contacts`, `lost_reasons`).
+- [ ] Unir `feat/crm-fase1` con `master` y publicar el CRM (Fase 1 + navegación + ajustes UI).
+- [ ] Menciones con @: tareas 8 a 12 del plan `docs/superpowers/plans/2026-10-11-ajustes-ui-y-menciones.md`.
 - [ ] Fijar con Diego la fecha de la primera demo.
 
 ---
@@ -34,6 +36,27 @@ Este documento almacena las preguntas por resolver, datos necesarios por parte d
 - [ ] Confirmar nombres completos: Eugenio ya es "Eugenio Gallardo"; falta Faria/Farías y Daniel Peraza Villegas.
 - [ ] Entregar contraseñas temporales en privado.
 - [ ] CRM: que el admin asigne clientes a vendedores (varios por cliente ya está soportado en datos) y dé de alta usuarios desde el hub.
+
+---
+
+## 🗺️ Rutas fijas (2026-10-30)
+
+Ver [[decisiones/ADR-017-Rutas-Fijas-Versionadas|ADR-017]] y [[logs/Log-2026-10-30|Log 2026-10-30]].
+
+> [!WARNING]
+> Sin ruta fija, un mercaderista se queda sin ruta desde el 01-01-2027 (las filas del CSV llegan hasta el 31-12-2026).
+
+- [x] Rutas fijas de los 7 mercaderistas cargadas desde el CSV del 2-nov, vigentes desde el 09-11-2026 (Eduward con ruta vacía: vacaciones). Ver [[logs/Log-2026-11-02|Log 2026-11-02]].
+- [ ] Cuando Eduward vuelva de vacaciones: armarle la ruta en el editor.
+- [ ] Cargar "Excelsior Gama" (PDV-0194, Carlos Zurita, viernes semanas 1 y 3) cuando el negocio diga qué sucursal es: agregarla en el editor.
+- [ ] Revisar el GPS de las 8 tiendas creadas el 2-nov (varias sin coordenadas).
+- [ ] Verificar el editor en el navegador como admin (no se hizo: sin credenciales de admin).
+- [ ] Archivar `tools/cargar-rutas-csv.ts` y `revisar-rutas-*.ts` (reemplazados por `tools/cargar-rutas-fijas-csv.ts`).
+- [ ] `fn_extender_rutas` debe omitir usuarios inactivos (`users.active = false`); hoy siguen recibiendo rutas y bajarían el cumplimiento. Mientras tanto: guardarles una ruta vacía al darlos de baja.
+- [ ] Tomar el lock por usuario (`pg_advisory_xact_lock`) también en la extensión nocturna, para que no choque con un guardado a la 01:00.
+- [ ] El error "Hay sucursales inactivas en la ruta." debería nombrar la sucursal y la fecha de la versión.
+- [ ] Editor: anuncios de lector de pantalla en español, foco en el panel de la tienda, aviso al usar atrás/adelante del navegador.
+- [ ] Revisar la sesión del 2026-07-29 ligada a una ruta del 2026-12-28 (posible dato de prueba o bug viejo de `pickRoute`).
 
 ---
 
@@ -70,7 +93,7 @@ Fuente: [[largo-plazo/Reunion 2026-09-25 - Ajustes Tracker y Pipeline|Resumen de
 4. [x] **Clientes y tiendas** ✅ *(Bloque 5, publicado en producción el 2026-09-27)*: filtros por estado, municipio y vendedor en la URL; Tiendas con columna "Última visita". Clasificación ABC sigue esperando la data de P&B. Ver [[logs/Log-2026-09-27|Log 2026-09-27]].
 5. [x] **Dashboard dentro de Tareas** ✅ *(Bloque 1, publicado en producción el 2026-09-27)*: resumen reactivo con abiertas por antigüedad, tabla por vendedor y ranking de quiebres. Los filtros viven en la URL. Ver [[logs/Log-2026-09-27|Log 2026-09-27]].
 6. [x] **Rediseñar los filtros del mapa** ✅ *(Bloque 5, publicado en producción el 2026-09-27)*: agrupado por cadena, "todas/ninguna", buscador, vendedor, resumen y filtros en la URL. Ver [[logs/Log-2026-09-27|Log 2026-09-27]].
-7. [ ] **Móvil — app 1.3.0** 🟡 *(Bloque 7, publicado 2026-09-28: hub + APK 1.3.0 listo)*: fotos livianas con reintento sin re-subir, productos repuestos, versión reportada y columna "App" en el panel. **Reemplazada por la 1.3.2** *(2026-10-26: sucursales sin GPS, teléfono compartido (BUG-034), textos en español de Venezuela; la 1.3.1 quedó superada el mismo día)*: falta instalar el APK (https://expo.dev/artifacts/eas/nYY865pNOLD1yEPmvhfYNyy4Wq_OPS6it-05rbve3Bk.apk, vence el 9-nov; el de la 1.3.0 ya da 404) en los 7 teléfonos, verificar en campo y luego subir `VERSION_VIGENTE` a 1.3.2 en el hub. Ver [[logs/Log-2026-09-28|Log 2026-09-28]]. — Antes: **foto obligatoria**: 🔎 *(2026-09-26)* la app ya la exige desde `3d5cc69`. El problema real era `BUG-029`: las fotos se subían pero no quedaban enlazadas; ya se corrigió en el servidor y se recuperaron 632 visitas. Queda para la versión móvil: comprimir fotos, dar más plazo con mala señal, reportar la versión de la app y actualizar a Willian (tiene una versión anterior al 15-jul). La nota "falta distribuir la app" estaba desactualizada: 4 de 5 teléfonos ya tienen la versión del 17-ago.
+7. [ ] **Móvil — app 1.3.0** 🟡 *(Bloque 7, publicado 2026-09-28: hub + APK 1.3.0 listo)*: fotos livianas con reintento sin re-subir, productos repuestos, versión reportada y columna "App" en el panel. **Reemplazada por la 1.3.2** *(2026-10-26: sucursales sin GPS, teléfono compartido (BUG-034), textos en español de Venezuela; la 1.3.1 quedó superada el mismo día)*: falta instalar el APK (https://expo.dev/artifacts/eas/nYY865pNOLD1yEPmvhfYNyy4Wq_OPS6it-05rbve3Bk.apk, vence el 9-nov; el de la 1.3.0 ya da 404) en los 7 teléfonos, verificar en campo y luego subir `VERSION_VIGENTE` a 1.3.2 en el hub. **2026-11-03: Elvis y Carlos Zurita siguen con la versión vieja y son los únicos con visitas sin fotos (`BUG-035`).** Ver [[logs/Log-2026-09-28|Log 2026-09-28]]. — Antes: **foto obligatoria**: 🔎 *(2026-09-26)* la app ya la exige desde `3d5cc69`. El problema real era `BUG-029`: las fotos se subían pero no quedaban enlazadas; ya se corrigió en el servidor y se recuperaron 632 visitas. Queda para la versión móvil: comprimir fotos, dar más plazo con mala señal, reportar la versión de la app y actualizar a Willian (tiene una versión anterior al 15-jul). La nota "falta distribuir la app" estaba desactualizada: 4 de 5 teléfonos ya tienen la versión del 17-ago.
 8. [x] **Reposiciones** ✅ *(Bloque 6, publicado en producción el 2026-09-28)*: "Última reposición" con días desde, registro desde la ficha (vendedor/admin) con fecha, productos y nota, y pestaña de historial. Productos repuestos desde la app llegan con el Bloque 7. Ver [[decisiones/ADR-009-Reposiciones-Como-Registro-Propio|ADR-009]].
 9. [ ] **Catálogo Corpañal**: segundo catálogo (P&B solo hace el trade marketing, no vende). El mercaderista ve productos de P&B y de Corpañal; hace falta una vista solo Corpañal. Diego envía la lista de productos.
 10. [x] **Anomalías por producto** ✅ *(Bloque 1)*: filtros por anomalía, producto y línea (`products.line`, que se edita en el Bloque 3) y ranking "Más quiebres de stock".
@@ -184,6 +207,7 @@ Para realizar la migración completa a producción y conectar a los vendedores r
   * Distribuir el build con los fixes (OTA vía `expo-updates` si el canal lo permite — no se agregaron módulos nativos a propósito; si no, APK nuevo).
   * Investigar por qué el teléfono de Elvis no subió ni los `device_logs` del 15-jul (¿app nunca abierta con conexión? ¿auth caducada?).
   * Considerar dead-letter para fotos con URI perdida (hoy reintentan por siempre; el registro ya está a salvo).
+  * [ ] *(2026-11-03, `BUG-035`)* Copiar las fotos de la caché a `documentDirectory` al capturarlas (Android puede borrar la caché) y registrar en `device_logs` los fallos de subida de fotos.
 - [x] **Configuración de Variables de Entorno:** ✅ *(2026-06-07)* `hub/.env.local` y `.env` raíz con las claves del proyecto nuevo `poncebenzo`; handshake Python verificado.
 - [x] **Modificar Ingesta de Excel:** ✅ *(2026-06-08)* `tools/import-data.ts` reescrito como pipeline idempotente (`tools/ingesta/`). Cargó 6 usuarios + 192 tiendas + 20 rutas. **Cambio de fuente:** las tiendas salen de `RUTAS`, no de MAESTRO (ver [[arquitectura/Ingesta - Mapeo de Datos|Mapeo]]). Falta el **enriquecimiento** de sucursales (dirección/encargado/clasificación/GPS) → [[pendientes/Solicitud de Datos a P&B|Solicitud a P&B]].
 - [ ] **Validación de RLS Móvil:**
