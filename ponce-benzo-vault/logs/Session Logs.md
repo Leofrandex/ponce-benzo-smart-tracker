@@ -14,6 +14,7 @@ Este documento es el índice principal de todos los logs de sesión de desarroll
 
 | Fecha | Sesión / Log | Resumen de Cambios | Estado |
 | :--- | :--- | :--- | :--- |
+| 2026-11-12 | [[logs/Log-2026-11-12-crm-merge\|Log-2026-11-12 (CRM unido con master)]] | Limpieza de la carpeta del CRM, 4 ramas terminadas borradas, merge de `master` en `feat/crm-fase1` (9 conflictos; BUG-032 de master pasa a BUG-035). 259/259 pruebas. | ✅ |
 | 2026-11-12 | [[logs/Log-2026-11-12\|Log-2026-11-12 (Perfil móvil como panel de métricas)]] | `ProfileScreen` rediseñada (propuesta B): "Tu recorrido hoy" con anillo de avance, realizadas/completadas/anomalías/omitidas, anomalías por tipo, registros del día, aviso de sincronización y últimos 7 días. Lógica pura en `stats/profileStats.ts` con 6 tests. Cierra SX-016. | **Publicado por OTA** (canal `preview`, update `01a1d0a8…`, commit `3254a6a`, en `master` y GitHub). Falta confirmar en un teléfono. |
 | 2026-11-11 | [[logs/Log-2026-11-11\|Log-2026-11-11 (Dominio ponce-benzo.oitove.com)]] | Hub en `ponce-benzo.oitove.com`: dominio en Vercel, CNAME en Google Cloud DNS, cert SSL forzado con `issue_cert`, URL agregada en Supabase Auth. Sin cambios de código. | **En vivo**, HTTPS 200. |
 | 2026-11-10 | [[logs/Log-2026-11-10\|Log-2026-11-10 (Fotos de Carlos Faria y OTA por jornada)]] | Fotos de la visita del 9-nov llegaron 24 h tarde (no se perdieron); probable teléfono sin el OTA `1f049ab`. Nueva columna `sessions.ota_update_id` y la app la llena. | Publicar OTA; revisar `ota_update_id` por mercaderista; Eduward en versión vieja. |

@@ -16,7 +16,12 @@ updated: 2026-11-12
 ## Qué es
 App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (check-in con foto y GPS, modo offline) y un **hub** web de supervisión (dashboard, tareas, mapa, clientes; en `https://ponce-benzo.oitove.com` desde el 11-nov) que ahora suma un **pipeline de ventas (CRM)**. Stack: hub en Next.js (`hub/`), app móvil en Expo (`mobile/`), Supabase con PostGIS. Detalle: [[resumen/Resumen General|Resumen General]].
 
-## Último estado (2026-11-06, rama `master`, worktree `ponce-benzo-rutas-fijas`)
+## Último estado (2026-11-12, rama `feat/crm-fase1`)
+- CRM unido con `master`: lista nueva de clientes, más carga masiva y formularios de `master`. 259/259 pruebas, sin publicar todavía. Ver [[logs/Log-2026-11-12-crm-merge|Log 2026-11-12 (CRM)]].
+- Migraciones del CRM ya aplicadas en producción. Faltan las menciones con @ (tareas 8–12 del plan del 11-oct).
+- Ramas vivas: `feat/crm-fase1`, `feat/sucursales-nuevas`, `feat/rutas-semana-a-semana` (con cambios sin commitear) y `hub-only` (vieja, por decidir).
+
+## Estado 2026-11-06 (, rama `master`, worktree `ponce-benzo-rutas-fijas`)
 - App 1.4.0 corregida por OTA: fotos y banner pasaron en un teléfono de prueba. El APK del equipo sigue sin compilar y el link no se envía todavía.
 - Rutas de Elvis, Willian y Carlos Zurita reemplazadas de forma permanente desde el 9-nov (`Rutas_Caracas_9-13nov_v3.csv`); 48 tiendas activas de Caracas quedan sin ruta, por confirmar con el negocio.
 - Detalle en `master`: `logs/Log-2026-11-06.md`, `decisiones/ADR-018-Actualizaciones-OTA.md` y la sección "App 1.4.0 y OTA" de `pendientes/Pendientes.md`.
