@@ -30,8 +30,8 @@ App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (ch
 - **Fase:** piloto en campo (Fase 3 del [[roadmap/Roadmap|Roadmap]]), que desde el 25-oct incluye Maracaibo y Barcelona: 7 mercaderistas y rutas cargadas del 26-oct al 31-dic ([[logs/Log-2026-10-25|Log 2026-10-25]]). Además, CRM Fase 1 y navegación nueva del hub construidas, sin publicar.
 - **26-oct** ([[logs/Log-2026-10-26|Log 2026-10-26]]):
   - Ruta semanal por mercaderista publicada en el hub.
-  - Reporte suelto arreglado en la base ([[bugs/Registro de Bugs|BUG-033]]).
-  - App **1.3.2** compilada para instalar: teléfono compartido ([[bugs/Registro de Bugs|BUG-034]]), tiendas sin GPS y textos en español de Venezuela.
+  - Reporte suelto arreglado en la base ([[bugs/Registro de Bugs|BUG-039]]).
+  - App **1.3.2** compilada para instalar: teléfono compartido ([[bugs/Registro de Bugs|BUG-040]]), tiendas sin GPS y textos en español de Venezuela.
 - **Dinero:** CRM aprobado el 9-oct ($2.000 en 40/30/30, anticipo de $800 pendiente) y mantenimiento unificado de $250/mes.
 - **Siguiente paso:** aplicar y publicar la captura de sucursales nuevas (APK 1.4.0); ajustes visuales del CRM y publicar Fase 1 + navegación juntos; luego menciones con @.
 - **Bloqueos:** GPS de 19 tiendas nuevas y 2 PDV del CSV sin sucursal (cliente); DNS de `ponce-benzo.com` para el correo por tarea; instalar la app 1.3.2 en los 7 teléfonos (el link vence el 9-nov).

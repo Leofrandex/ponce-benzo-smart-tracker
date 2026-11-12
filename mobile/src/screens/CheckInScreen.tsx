@@ -30,6 +30,7 @@ import { newId } from '../services/sync/ids';
 import { latestLocalCapture, effectiveStoreCoords, type LatLng } from '../services/storeGps';
 import { getOrCreateVisitStart, clearVisitStart } from '../services/visitStart';
 import { fechaLocalISO, fechaDesdeISO } from '../utils/localDate';
+import { haversineMeters } from '../utils/geo';
 import { withTimeout } from '../utils/withTimeout';
 import type { StoreStatus, VisitRecord, Visit, AnomalyType, Product, SupervisorOption, CompetitionReportRecord } from '../types';
 import type { RootStackParamList } from '../navigation/AppNavigator';
@@ -38,17 +39,6 @@ type CheckInRouteProp = RouteProp<RootStackParamList, 'CheckIn'>;
 
 const MAX_DISTANCE_METERS = 200;
 const VISIT_START_WAIT_MS = 1_000;
-
-function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6_371_000;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 type StatusOption = { value: StoreStatus; label: string; icon: keyof typeof Ionicons.glyphMap };
 const STATUS_OPTIONS: StatusOption[] = [
@@ -270,13 +260,15 @@ export function CheckInScreen() {
         {/* GPS — viene del contexto, ya activo desde "Empezar Ruta" */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Ubicación GPS</Text>
-          <GPSChip state={gpsState} coords={currentLocation ?? undefined} />
-          <GpsCaptureLink
-            gpsState={gpsState}
-            hasLocation={currentLocation !== null}
-            storeHasGps={storeCoords !== null}
-            onCapture={handleCaptureGps}
-          />
+          <View style={styles.gpsRow}>
+            <GPSChip state={gpsState} coords={currentLocation ?? undefined} />
+            <GpsCaptureLink
+              gpsState={gpsState}
+              hasLocation={currentLocation !== null}
+              storeHasGps={storeCoords !== null}
+              onCapture={handleCaptureGps}
+            />
+          </View>
 
           {gpsState === 'found' && locationVerified !== null && (
             <View style={[styles.fraudBanner, locationVerified ? styles.fraudOk : styles.fraudWarn]}>
@@ -605,6 +597,7 @@ export function CheckInScreen() {
 }
 
 const styles = StyleSheet.create({
+  gpsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   safe: { flex: 1, backgroundColor: colors.bgBase },
   header: {
     flexDirection: 'row',

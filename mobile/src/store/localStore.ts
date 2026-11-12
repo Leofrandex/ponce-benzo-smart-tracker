@@ -10,6 +10,8 @@ const OPTIONAL_COLUMNS: Record<string, Array<[string, string]>> = {
   competition_reports: [['visit_id', 'TEXT'], ['photos_synced', 'INTEGER NOT NULL DEFAULT 1'], ['photo_attempts', 'INTEGER NOT NULL DEFAULT 0'], ['photo_next_try', 'TEXT'], ['photos_done', 'INTEGER NOT NULL DEFAULT 0']],
   location_pings: [['user_id', 'TEXT'], ['synced', 'INTEGER NOT NULL DEFAULT 0']],
   sessions: [['app_version', 'TEXT'], ['ota_update_id', 'TEXT']],
+  // La 1.4.0 de octubre creó store_proposals sin las columnas de reintento de fotos.
+  store_proposals: [['photo_attempts', 'INTEGER NOT NULL DEFAULT 0'], ['photo_next_try', 'TEXT'], ['photos_done', 'INTEGER NOT NULL DEFAULT 0']],
 };
 
 /** Pura: dada la columna existente por tabla, devuelve los ALTER TABLE faltantes. */
@@ -56,6 +58,11 @@ const CREATE_SQL = `
     visit_id TEXT NOT NULL, product_id TEXT NOT NULL,
     synced INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (visit_id, product_id)
+  );
+  CREATE TABLE IF NOT EXISTS store_proposals (
+    proposal_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, client_id TEXT,
+    note TEXT, photo_uri TEXT, lat REAL NOT NULL, lng REAL NOT NULL, accuracy_m REAL,
+    captured_at TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0, photos_synced INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
   CREATE TABLE IF NOT EXISTS sync_log (

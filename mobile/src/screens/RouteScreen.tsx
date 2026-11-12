@@ -212,6 +212,7 @@ export function RouteScreen() {
           if (store) addStoreToRoute(store);
         }}
         onClose={() => setPickerOpen(false)}
+        onRegisterNew={(q) => navigation.navigate('NewStore', { initialName: q })}
       />
       <ConfirmEndRouteDialog
         visible={confirmEndOpen}

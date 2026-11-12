@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { toSessionPayload, toPingPayload, toVisitPayload, toCompetitionPayload, toAnomalyProductPayload, toRestockProductPayload, toGpsCaptureArgs } from '../services/sync/payloads';
+import { toSessionPayload, toPingPayload, toVisitPayload, toCompetitionPayload, toAnomalyProductPayload, toRestockProductPayload, toGpsCaptureArgs, toStoreProposalPayload } from '../services/sync/payloads';
 import { shortError, uploadPhotos } from '../services/sync/photoUpload';
 import { deletePhotos } from '../services/photos/photoStore';
 import { ensureSpecialRoute, localDay } from '../services/adhocRoute';
@@ -285,8 +285,31 @@ export async function flush(
       } catch (e) { fail(e); console.warn(`[sync] comp ${c.report_id} FAIL:`, errMsg(e)); }
     }
 
+    // 3b) Sucursales nuevas registradas por el promotor. Igual que las visitas:
+    // el registro sube primero sin fotos y la foto se completa en la fase de fotos.
+    for (const sp of await db.getAllAsync<any>(`SELECT * FROM store_proposals WHERE synced = 0${ownedBy('user_id', userId)}`, ...ownerArgs(userId))) {
+      try {
+        const { error } = await withDeadline(
+          // DO NOTHING: el payload no cambia al reintentar; si el admin ya revisó la propuesta,
+          // un UPDATE fallaría por RLS y el registro quedaría atascado sin sincronizar.
+          supabase.from('store_proposals').upsert(toStoreProposalPayload(sp, []), { onConflict: 'proposal_id', ignoreDuplicates: true }),
+          NET_TIMEOUT_MS, `store_proposal ${sp.proposal_id}`,
+        );
+        if (error) throw error;
+        await db.runAsync(
+          `UPDATE store_proposals SET synced=1, photos_synced=? WHERE proposal_id=?`,
+          photoCount(sp.photo_uri) > 0 ? 0 : 1, sp.proposal_id,
+        );
+        done();
+      } catch (e) {
+        fail(e);
+        console.warn(`[sync] store_proposal ${sp.proposal_id} FAIL:`, errMsg(e));
+        await logEvent(db, 'warn', 'store_proposal_sync_fail', `${sp.proposal_id}: ${errMsg(e)}`, sp.user_id);
+      }
+    }
+
     // 4) Fotos de registros ya subidos: se completan aparte y actualizan photo_urls.
-    // El presupuesto es uno solo para las dos tablas y corre desde aquí: los registros no lo gastan.
+    // El presupuesto es uno solo para todas las tablas y corre desde aquí: los registros no lo gastan.
     const startedAt = Date.now();
     const phase: PhotoPhase = {
       overBudget: () => Date.now() - startedAt >= budgetMs,
@@ -296,6 +319,7 @@ export async function flush(
     };
     await flushPendingPhotos(db, supabase, 'visits', 'visit_id', phase, userId);
     await flushPendingPhotos(db, supabase, 'competition_reports', 'report_id', phase, userId);
+    await flushPendingPhotos(db, supabase, 'store_proposals', 'proposal_id', phase, userId);
 
     // 5) Pings de GPS: lo menos valioso, y una ruta larga son cientos.
     const pr = await flushPings(db, supabase, userId);
@@ -314,11 +338,11 @@ type PhotoPhase = {
 
 async function flushPendingPhotos(
   db: SQLiteDatabase, supabase: SupabaseClient,
-  table: 'visits' | 'competition_reports', idCol: 'visit_id' | 'report_id',
+  table: 'visits' | 'competition_reports' | 'store_proposals', idCol: 'visit_id' | 'report_id' | 'proposal_id',
   phase: PhotoPhase,
   userId?: string,
 ): Promise<void> {
-  const sortCol = table === 'visits' ? 'check_in_time' : 'created_at';
+  const sortCol = table === 'visits' ? 'check_in_time' : table === 'store_proposals' ? 'captured_at' : 'created_at';
   const nowMs = Date.now();
   const rows = await db.getAllAsync<any>(
     `SELECT * FROM ${table}
@@ -415,13 +439,14 @@ export async function pendingCounts(db: SQLiteDatabase, userId?: string): Promis
      + (SELECT COUNT(*) FROM visit_anomaly_products ap JOIN visits v ON v.visit_id=ap.visit_id WHERE ap.synced=0${own('v.user_id')})
      + (SELECT COUNT(*) FROM restock_products rp JOIN visits v ON v.visit_id=rp.visit_id WHERE rp.synced=0${own('v.user_id')})
      + (SELECT COUNT(*) FROM competition_reports WHERE synced=0${own('user_id')})
-     + (SELECT COUNT(*) FROM store_gps_captures WHERE synced=0${own('user_id')}) AS records,
+     + (SELECT COUNT(*) FROM store_gps_captures WHERE synced=0${own('user_id')})
+     + (SELECT COUNT(*) FROM store_proposals WHERE synced=0${own('user_id')}) AS records,
        (SELECT COUNT(*) FROM location_pings p LEFT JOIN sessions s ON s.session_id=p.session_id
          WHERE p.synced=0 AND COALESCE(p.user_id,s.user_id) IS NOT NULL${own('COALESCE(p.user_id,s.user_id)')}) AS pings`,
     userId ? { $u: userId } : {},
   );
   let photos = 0;
-  for (const table of ['visits', 'competition_reports']) {
+  for (const table of ['visits', 'competition_reports', 'store_proposals']) {
     photos += pendingPhotos(await db.getAllAsync<{ photo_uri: string | null; photos_done: number }>(
       `SELECT photo_uri, photos_done FROM ${table} WHERE synced = 1 AND photos_synced = 0${ownedBy('user_id', userId)}`,
       ...ownerArgs(userId),

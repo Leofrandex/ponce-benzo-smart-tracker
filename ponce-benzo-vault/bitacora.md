@@ -13,7 +13,7 @@ updated: 2026-10-21
 - La pestaña Perfil de la app pasa a ser "Tu recorrido hoy": avance de la ruta, realizadas, completadas, con anomalías y omitidas, anomalías por tipo y los últimos 7 días. Cierra SX-016. Publicado por OTA el mismo día. Detalle: [[logs/Log-2026-11-12|Log 2026-11-12]].
 
 ## 2026-10-26 — ruta semanal en el hub, reporte suelto y app 1.3.2
-- El hub muestra la ruta de cada mercaderista por semana. El reporte suelto funciona por primera vez ([[bugs/Registro de Bugs|BUG-033]]). La app 1.3.2 resuelve el teléfono compartido ([[bugs/Registro de Bugs|BUG-034]]) y pasa los textos a español de Venezuela. Detalle: [[logs/Log-2026-10-26|Log 2026-10-26]].
+- El hub muestra la ruta de cada mercaderista por semana. El reporte suelto funciona por primera vez ([[bugs/Registro de Bugs|BUG-039]]). La app 1.3.2 resuelve el teléfono compartido ([[bugs/Registro de Bugs|BUG-040]]) y pasa los textos a español de Venezuela. Detalle: [[logs/Log-2026-10-26|Log 2026-10-26]].
 
 ## 2026-10-25 — rutas nuevas desde CSV y sucursales sin GPS
 - Rutas del CSV cargadas en producción (7 mercaderistas; entran Zulia y Anzoátegui). Ahora `stores.master_lat/lng` pueden ir vacíos: [[decisiones/ADR-016-Sucursales-Sin-GPS|ADR-016]]. Detalle: [[logs/Log-2026-10-25|Log 2026-10-25]].

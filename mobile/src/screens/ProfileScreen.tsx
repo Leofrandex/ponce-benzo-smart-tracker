@@ -12,7 +12,7 @@ import { Button } from '../components/Button';
 import { colors, radii, fonts } from '../theme';
 import { VERSION_STAMP } from '../diagnostics/version';
 import { getDb } from '../store/localStore';
-import { getTodayVisits, localDayRangeUtc } from '../services/db';
+import { getTodayVisits, localDayRangeUtc, proposalCounts } from '../services/db';
 import { supabase } from '../services/supabase';
 import { resolveToday } from '../session/sessionStore';
 import { withTimeout } from '../utils/withTimeout';
@@ -139,6 +139,8 @@ export function ProfileScreen() {
   const { routeItems } = useRouteCtx();
   const { counts } = useSyncCtx();
   const navigation = useNavigation<ProfileNavProp>();
+  const [propuestas, setPropuestas] = useState({ sent: 0, pending: 0 });
+  useFocusEffect(useCallback(() => { getDb().then(proposalCounts).then(setPropuestas).catch(() => {}); }, []));
   const [today, setToday] = useState<TodayStats | null>(null);
   const [sessionStart, setSessionStart] = useState<string | null>(null);
   const [week, setWeek] = useState<WeekState>({ status: 'loading' });
@@ -280,6 +282,10 @@ export function ProfileScreen() {
           <KV first label="Fotos" value={s?.fotos ?? 0} />
           <KV label="Reposiciones" value={s?.reposiciones ?? 0} />
           <KV label="Reportes de competencia" value={s?.reportesCompetencia ?? 0} />
+          <KV
+            label="Sucursales nuevas"
+            value={propuestas.pending > 0 ? `${propuestas.sent} · ${propuestas.pending} por enviar` : propuestas.sent}
+          />
         </View>
 
         {/* Semana */}

@@ -16,15 +16,15 @@ Se retoma el CRM. La carpeta principal (`feat/crm-fase1`) acumulaba 43 archivos 
 ## 🛠️ Cambios Realizados
 - **Commits en `feat/crm-fase1`**:
   - `203c1b3` textos del CRM en tuteo.
-  - `f85c2de` arreglo de BUG-032 (login colgado en local), que se había documentado el 14-oct sin commitear.
+  - `f85c2de` arreglo de BUG-038 (login colgado en local), que se había documentado el 14-oct sin commitear.
   - `d2c606e` rescate de 7 logs del vault, ADR-016, scripts de rutas en `tools/` y `vendedores.json` (Donovan reemplaza a Milagros).
-- **Descartado**: copias viejas de código del hub y de la app (base 1.3.2) que `master` ya tiene en una versión más nueva. Se verificó línea por línea: lo distinto era solo una implementación anterior del mismo arreglo (BUG-034, sucursales sin GPS).
+- **Descartado**: copias viejas de código del hub y de la app (base 1.3.2) que `master` ya tiene en una versión más nueva. Se verificó línea por línea: lo distinto era solo una implementación anterior del mismo arreglo (BUG-040, sucursales sin GPS).
 - **Merge `master` → `feat/crm-fase1`** (`753a5c4`), con 9 conflictos:
   - `clientes/page.tsx`: queda la lista nueva del CRM, más la pestaña **Carga masiva** y el formulario con obligatorios (`ClientFormModal`) para admin, que vienen de `master`. Los vendedores sin rol admin siguen creando prospectos con `NewClientModal`.
   - `tiendas/page.tsx`: el botón "Agregar sucursal" ahora funciona (lógica de `master`, estilo `btn-crear` del CRM).
   - `DateRangeChips.tsx`: se queda el calendario propio (`CalendarioMes`).
   - `package.json` / lock: se suma `@dnd-kit/sortable` (editor de rutas).
-  - Vault: índices unidos. El `BUG-032` de `master` (fotos del 3-nov) pasa a **BUG-035** para no chocar con el BUG-032 del deadlock.
+  - Vault: índices unidos. Los bugs que solo vivían en la rama del CRM se renumeraron después de los de `master`: login colgado BUG-038, reporte suelto BUG-039 y teléfono compartido BUG-040.
 - **Verificación**: `tsc` limpio, `next lint` limpio, 259/259 pruebas (`npx tsx --test`).
 - **Ramas borradas** (ya unidas a `master`): `fix/ota-id-en-jornadas`, `feat/perfil-metricas`, `feat/ronda-11-04`, `fix/tiendas-sin-gps`, con sus worktrees `ponce-benzo-ota-id` y `ponce-benzo-perfil`. Se activó `core.longpaths` porque Windows no podía borrar `node_modules`.
 

@@ -24,6 +24,7 @@ test('buildMigrations: sin faltantes devuelve []', () => {
     location_pings: new Set(['user_id', 'synced']),
     competition_reports: new Set(['visit_id', 'photos_synced', 'photo_attempts', 'photo_next_try', 'photos_done']),
     sessions: new Set(['app_version', 'ota_update_id']),
+    store_proposals: new Set(['photo_attempts', 'photo_next_try', 'photos_done']),
   };
   assert.deepEqual(buildMigrations(full), []);
 });
@@ -40,7 +41,7 @@ test('buildMigrations: existing vacío emite TODAS las columnas opcionales', () 
 
 test('buildMigrations: columnas de reintento de fotos dejan elegibles las filas existentes', () => {
   const stmts = buildMigrations({});
-  for (const t of ['visits', 'competition_reports']) {
+  for (const t of ['visits', 'competition_reports', 'store_proposals']) {
     assert.ok(stmts.includes(`ALTER TABLE ${t} ADD COLUMN photo_attempts INTEGER NOT NULL DEFAULT 0`));
     assert.ok(stmts.includes(`ALTER TABLE ${t} ADD COLUMN photo_next_try TEXT`));
     assert.ok(stmts.includes(`ALTER TABLE ${t} ADD COLUMN photos_done INTEGER NOT NULL DEFAULT 0`));
