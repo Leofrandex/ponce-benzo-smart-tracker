@@ -48,13 +48,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await loadProfile(data.session?.user.id);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange(async (event: AuthChangeEvent, session: Session | null) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
       // Los datos cacheados son del usuario anterior: otro usuario no debe verlos ni un instante.
       // (SIGNED_IN también llega al recuperar la sesión o volver a la pestaña: solo cuenta si cambió el usuario.)
       const uid = session?.user.id ?? null;
       if (event === "SIGNED_OUT" || uid !== lastUserId.current) clearQueryCache();
       lastUserId.current = uid;
-      await loadProfile(session?.user.id);
+      // Fuera del callback: Supabase lo llama con el lock de auth tomado y
+      // loadProfile necesita ese lock (getSession) -> deadlock y el login se
+      // queda en "Entrando..." si había una sesión vieja que refrescar.
+      setTimeout(() => { void loadProfile(session?.user.id); }, 0);
     });
     return () => sub.subscription.unsubscribe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
