@@ -21,7 +21,7 @@ App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (ch
 - Migraciones del CRM ya aplicadas en producción. Faltan las menciones con @ (tareas 8–12 del plan del 11-oct).
 - Ramas vivas: `feat/crm-fase1`, `feat/sucursales-nuevas`, `feat/rutas-semana-a-semana` (con cambios sin commitear) y `hub-only` (vieja, por decidir).
 
-## Estado 2026-11-06 (, rama `master`, worktree `ponce-benzo-rutas-fijas`)
+## Estado 2026-11-06 (rama `master`, worktree `ponce-benzo-rutas-fijas`)
 - App 1.4.0 corregida por OTA: fotos y banner pasaron en un teléfono de prueba. El APK del equipo sigue sin compilar y el link no se envía todavía.
 - Rutas de Elvis, Willian y Carlos Zurita reemplazadas de forma permanente desde el 9-nov (`Rutas_Caracas_9-13nov_v3.csv`); 48 tiendas activas de Caracas quedan sin ruta, por confirmar con el negocio.
 - Detalle en `master`: `logs/Log-2026-11-06.md`, `decisiones/ADR-018-Actualizaciones-OTA.md` y la sección "App 1.4.0 y OTA" de `pendientes/Pendientes.md`.
