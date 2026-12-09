@@ -11,6 +11,8 @@ import { countPendingProposals } from "@/app/lib/queries/storeProposals";
 import { ConfigSkeleton } from "@/app/components/ui/Skeleton";
 
 const TABS = [
+  { href: "/panel/configuracion/usuarios",  label: "Usuarios" },
+  { href: "/panel/configuracion/pipeline",  label: "Pipeline" },
   { href: "/panel/configuracion/vendedores", label: "Vendedores por cadena" },
   { href: "/panel/configuracion/productos",  label: "Productos" },
   { href: "/panel/configuracion/sucursales-nuevas", label: "Sucursales nuevas" },
@@ -45,7 +47,7 @@ export default function ConfiguracionLayout({ children }: { children: React.Reac
     <>
       <div>
         <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Configuración</h1>
-        <p className="text-muted text-sm" style={{ marginTop: "4px" }}>Qué cadenas atiende cada vendedor y cómo se agrupa el catálogo</p>
+        <p className="text-muted text-sm" style={{ marginTop: "4px" }}>Usuarios, pipeline y catálogo</p>
       </div>
       {/* Pestañas = navegación (subrayado); los filter-chip quedan para filtrar dentro de cada pestaña. */}
       <nav aria-label="Secciones de configuración" style={{ display: "flex", gap: "20px", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>

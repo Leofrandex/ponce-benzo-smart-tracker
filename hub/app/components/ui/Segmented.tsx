@@ -10,13 +10,14 @@ export interface SegmentedOption<T extends string> {
 // Control segmentado con semántica de pestañas: role="tablist", roving tabindex
 // (una sola parada de Tab), ← → / Home / End mueven y activan.
 export default function Segmented<T extends string>({
-  options, value, onChange, ariaLabel, style,
+  options, value, onChange, ariaLabel, style, disabled,
 }: {
   options: SegmentedOption<T>[];
   value: T;
   onChange: (v: T) => void;
   ariaLabel: string;
   style?: React.CSSProperties;
+  disabled?: boolean;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -47,6 +48,7 @@ export default function Segmented<T extends string>({
             ref={(el) => { refs.current[i] = el; }}
             type="button"
             role="tab"
+            disabled={disabled}
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(o.value)}
@@ -54,7 +56,7 @@ export default function Segmented<T extends string>({
             className="focus-ring"
             style={{
               flex: 1, minWidth: 0, border: "none", borderRadius: "calc(var(--radius-md) - 2px)", padding: "7px 12px",
-              fontSize: "var(--text-sm)", fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+              fontSize: "var(--text-sm)", fontWeight: 600, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled && !selected ? 0.5 : disabled ? 0.75 : 1, fontFamily: "inherit",
               background: selected ? "var(--bg-surface)" : "transparent",
               color: selected ? "var(--text-primary)" : "var(--text-muted)",
               display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
