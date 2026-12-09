@@ -16,9 +16,10 @@ function toDealRow(d: DealJoin): DealRow {
   return { ...rest, amount: Number(d.amount), client_name: clients?.name ?? "(sin cliente)", owner_name: owner?.full_name ?? "(sin dueño)" };
 }
 
-// v1: un solo pipeline, así que las etapas son todas las visibles.
+// v1: un solo pipeline. Las archivadas no se ofrecen (tablero, selectores); el historial las nombra por su FK.
 export async function fetchStages(): Promise<Stage[]> {
-  const { data, error } = await getSupabaseBrowser().from("pipeline_stages").select("stage_id, name, position, kind").order("position");
+  const { data, error } = await getSupabaseBrowser().from("pipeline_stages").select("stage_id, name, position, kind")
+    .is("archived_at", null).order("position");
   if (error) throw error;
   return (data ?? []) as Stage[];
 }
@@ -157,4 +158,36 @@ export async function searchClients(q: string): Promise<ClientSearchHit[]> {
   const { data, error } = await getSupabaseBrowser().rpc("fn_crm_buscar_clientes", { p_q: q });
   if (error) throw error;
   return (data ?? []) as ClientSearchHit[];
+}
+
+// ── Editor del pipeline (Configuración → Pipeline) ──────────
+export interface EtapaEditor extends Stage { pipeline_id: string; negocios: number }
+export interface MotivoEditor { lost_reason_id: string; name: string; position: number; active: boolean; usos: number }
+
+// ponytail: los conteos bajan las filas de deals (PostgREST corta en 1.000); pasar a un RPC de conteo si el pipeline crece.
+export async function fetchEtapasEditor(): Promise<EtapaEditor[]> {
+  const sb = getSupabaseBrowser();
+  const [st, dl] = await Promise.all([
+    sb.from("pipeline_stages").select("stage_id, pipeline_id, name, position, kind").is("archived_at", null).order("position"),
+    sb.from("deals").select("stage_id").is("closed_at", null),
+  ]);
+  if (st.error) throw st.error;
+  if (dl.error) throw dl.error;
+  const n = new Map<string, number>();
+  for (const d of (dl.data ?? []) as { stage_id: string }[]) n.set(d.stage_id, (n.get(d.stage_id) ?? 0) + 1);
+  return ((st.data ?? []) as Omit<EtapaEditor, "negocios">[]).map((s) => ({ ...s, negocios: n.get(s.stage_id) ?? 0 }));
+}
+
+// Todos los motivos (también los inactivos) con cuántos negocios los usan.
+export async function fetchMotivosEditor(): Promise<MotivoEditor[]> {
+  const sb = getSupabaseBrowser();
+  const [lr, dl] = await Promise.all([
+    sb.from("lost_reasons").select("lost_reason_id, name, position, active").order("position"),
+    sb.from("deals").select("lost_reason_id").not("lost_reason_id", "is", null),
+  ]);
+  if (lr.error) throw lr.error;
+  if (dl.error) throw dl.error;
+  const n = new Map<string, number>();
+  for (const d of (dl.data ?? []) as { lost_reason_id: string }[]) n.set(d.lost_reason_id, (n.get(d.lost_reason_id) ?? 0) + 1);
+  return ((lr.data ?? []) as Omit<MotivoEditor, "usos">[]).map((m) => ({ ...m, usos: n.get(m.lost_reason_id) ?? 0 }));
 }

@@ -1,5 +1,6 @@
 import { getSupabaseBrowser } from "../supabase/client";
 import type { ContactFormValue } from "@/app/components/clientes/ContactFormModal";
+import { errorHumano } from "../usuarios/errores";
 import { dbErrorMessage } from "./pipeline";
 import type { ActivityType, ContactRole, DealType } from "./types";
 
@@ -105,6 +106,64 @@ export async function updateCrmContact(contactId: string, storeId: string | null
   if (v.is_primary && storeId) {
     const { error: e } = await sb.rpc("fn_set_primary_contact", { p_store_id: storeId, p_contact_id: contactId });
     return done(e);
+  }
+  return { error: null };
+}
+
+// ── Editor del pipeline (solo administradores; la base lo exige) ──
+const NOMBRE_REPETIDO = "Ya existe uno con ese nombre.";
+const editorError = (error: { message: string; code?: string } | null): Result =>
+  ({ error: !error ? null : error.code === "23505" ? NOMBRE_REPETIDO : errorHumano(error.message) });
+
+// Una etapa nueva entra antes de Ganado: se inserta con position = abiertas + 1 y crm_reorder_stages
+// recibe la lista completa de abiertas (con la nueva al final), que corre Ganado y Perdido detrás.
+// Si el reorden falla (otro admin cambió el pipeline) la fila queda y la UI recarga.
+export async function addStage(pipelineId: string, name: string, idsAbiertas: string[]): Promise<Result> {
+  const sb = getSupabaseBrowser();
+  const { data, error } = await sb.from("pipeline_stages")
+    .insert({ pipeline_id: pipelineId, name: name.trim(), kind: "open", position: idsAbiertas.length + 1 })
+    .select("stage_id").single();
+  if (error) return editorError(error);
+  const { error: e } = await sb.rpc("crm_reorder_stages", { p_stage_ids: [...idsAbiertas, (data as { stage_id: string }).stage_id] });
+  return editorError(e);
+}
+
+export async function renameStage(stageId: string, name: string): Promise<Result> {
+  const { error } = await getSupabaseBrowser().from("pipeline_stages").update({ name: name.trim() }).eq("stage_id", stageId);
+  return editorError(error);
+}
+
+export async function archiveStage(stageId: string, moveTo: string | null): Promise<Result> {
+  const { error } = await getSupabaseBrowser().rpc("crm_archive_stage", { p_stage_id: stageId, p_move_to: moveTo });
+  return editorError(error);
+}
+
+export async function reorderStages(stageIds: string[]): Promise<Result> {
+  const { error } = await getSupabaseBrowser().rpc("crm_reorder_stages", { p_stage_ids: stageIds });
+  return editorError(error);
+}
+
+export async function addLostReason(name: string, position: number): Promise<Result> {
+  const { error } = await getSupabaseBrowser().from("lost_reasons").insert({ name: name.trim(), position });
+  return editorError(error);
+}
+
+export async function renameLostReason(id: string, name: string): Promise<Result> {
+  const { error } = await getSupabaseBrowser().from("lost_reasons").update({ name: name.trim() }).eq("lost_reason_id", id);
+  return editorError(error);
+}
+
+export async function setLostReasonActive(id: string, active: boolean): Promise<Result> {
+  const { error } = await getSupabaseBrowser().from("lost_reasons").update({ active }).eq("lost_reason_id", id);
+  return editorError(error);
+}
+
+// Sin RPC: una escritura por motivo cuyo lugar cambió (son pocos).
+export async function reorderLostReasons(ids: string[]): Promise<Result> {
+  const sb = getSupabaseBrowser();
+  for (let i = 0; i < ids.length; i++) {
+    const { error } = await sb.from("lost_reasons").update({ position: i + 1 }).eq("lost_reason_id", ids[i]);
+    if (error) return editorError(error);
   }
   return { error: null };
 }
