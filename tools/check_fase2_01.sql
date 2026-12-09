@@ -330,3 +330,247 @@ select count(*) as negocios_debe_ser_0 from public.deals;
 rollback;
 -- Esperado: 0 (la rama de cliente exige fn_crm_role() is not null; Diana no es
 -- dueña de ningún negocio).
+
+-- ============================================================
+-- 5) RPCs DE USUARIOS (migración 01b, §4.3, §6.2, §6.3)
+--    Correr DESPUÉS de aplicar 2026-12-09-fase2-01b-rpc-usuarios.sql.
+--    Diego = dmori (administrador). jleon = miembro con Ventas. Diana =
+--    miembro sin Ventas. Los fixtures (asignaciones, negocios) se crean como
+--    postgres ANTES del `set local role`; las verificaciones finales corren
+--    tras `reset role` para no depender de la RLS de lectura.
+--    Bloques 5a–5g y 5k deben FALLAR con el código indicado.
+--    `ultimo_admin` no tiene bloque: es una guarda defensiva que el camino
+--    normal no alcanza (quien llama ya es admin activo y bajarse a sí mismo lo
+--    frena no_te_quites_admin).
+-- ============================================================
+
+-- 5a) Un vendedor llama a la RPC: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions(auth.uid(), 'administrador', 'edicion', 'edicion', 'edicion', false, true, null);
+rollback;
+-- Esperado: ERROR solo_admin.
+
+-- 5b) Diego se pasa a miembro: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions(auth.uid(), 'miembro', 'edicion', 'edicion', 'edicion', false, true, null);
+rollback;
+-- Esperado: ERROR no_te_quites_admin.
+
+-- 5c) Diego se desactiva: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions(auth.uid(), 'administrador', 'edicion', 'edicion', 'edicion', false, false, null);
+rollback;
+-- Esperado: ERROR no_te_quites_admin.
+
+-- 5d) jleon a mercaderista con Cartera en lectura: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions((select id from public.users where email='jleon@ponce-benzo.com'),
+  'mercaderista', 'lectura', 'ninguno', 'ninguno', false, true, null);
+rollback;
+-- Esperado: ERROR permisos_incoherentes (lo fijo del mercaderista es 'ninguno';
+-- null se normaliza, otro valor se rechaza).
+
+-- 5e) jleon miembro con las tres áreas en ninguno: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions((select id from public.users where email='jleon@ponce-benzo.com'),
+  'miembro', 'ninguno', 'ninguno', 'ninguno', false, true, null);
+rollback;
+-- Esperado: ERROR miembro_sin_areas.
+
+-- 5f) jleon con un negocio abierto pierde Ventas: debe fallar.
+--     Fixture: un cliente asignado a jleon y un negocio abierto suyo en él.
+begin;
+select set_config('t.jleon', (select id::text from public.users where email='jleon@ponce-benzo.com'), true);
+select set_config('t.cli', (select client_id::text from public.clients where active order by client_id limit 1), true);
+insert into public.client_assignments (user_id, client_id)
+values (current_setting('t.jleon')::uuid, current_setting('t.cli')::uuid)
+on conflict do nothing;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Abierto de jleon', current_setting('t.cli')::uuid, current_setting('t.jleon')::uuid,
+        (select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1), 'linea_nueva');
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions(current_setting('t.jleon')::uuid,
+  'miembro', 'edicion', 'ninguno', 'edicion', false, true, null);
+rollback;
+-- Esperado: ERROR tiene_negocios_abiertos (Ventas edicion → ninguno con
+-- negocios closed_at is null).
+
+-- 5g) Mismo fixture, ahora se desactiva a jleon: debe fallar.
+begin;
+select set_config('t.jleon', (select id::text from public.users where email='jleon@ponce-benzo.com'), true);
+select set_config('t.cli', (select client_id::text from public.clients where active order by client_id limit 1), true);
+insert into public.client_assignments (user_id, client_id)
+values (current_setting('t.jleon')::uuid, current_setting('t.cli')::uuid)
+on conflict do nothing;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Abierto de jleon', current_setting('t.cli')::uuid, current_setting('t.jleon')::uuid,
+        (select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1), 'linea_nueva');
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions(current_setting('t.jleon')::uuid,
+  'miembro', 'edicion', 'edicion', 'edicion', false, false, null);
+rollback;
+-- Esperado: ERROR tiene_negocios_abiertos (active true → false con negocios
+-- abiertos).
+
+-- 5h) Diana (miembro sin Ventas) pasa a Ventas en lectura.
+begin;
+select set_config('t.diana', (select id::text from public.users where full_name ilike 'diana delgado%' limit 1), true);
+select set_config('t.diana_active', (select coalesce(active, false)::text from public.users where id = current_setting('t.diana')::uuid), true);
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions(current_setting('t.diana')::uuid,
+  'miembro', 'edicion', 'lectura', 'edicion', false, current_setting('t.diana_active')::boolean, null);
+reset role;
+select u.role as role_debe_ser_vendedor,
+       u.perm_ventas as ventas_debe_ser_lectura,
+       (select um.role from public.user_modules um where um.user_id = u.id and um.module = 'crm') as crm_debe_ser_vendedor,
+       (select um.role from public.user_modules um where um.user_id = u.id and um.module = 'tracker') as tracker_debe_ser_vendedor,
+       u.is_supervisor as supervisor_debe_ser_false
+from public.users u where u.id = current_setting('t.diana')::uuid;
+rollback;
+-- Esperado: vendedor, lectura, vendedor, vendedor, false (§4.3: miembro con
+-- Ventas ≠ ninguno lleva fila crm vendedor).
+
+-- 5i) Diana pasa a mercaderista: pierde módulos, conserva clientes.
+--     Fixture: se le asigna un cliente para que el conteo no sea 0 por azar.
+begin;
+select set_config('t.diana', (select id::text from public.users where full_name ilike 'diana delgado%' limit 1), true);
+select set_config('t.diana_active', (select coalesce(active, false)::text from public.users where id = current_setting('t.diana')::uuid), true);
+insert into public.client_assignments (user_id, client_id)
+values (current_setting('t.diana')::uuid, (select client_id from public.clients where active order by client_id limit 1))
+on conflict do nothing;
+select set_config('t.clientes_antes', (
+  select coalesce(jsonb_agg(client_id order by client_id), '[]'::jsonb)::text
+  from public.client_assignments where user_id = current_setting('t.diana')::uuid), true);
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions(current_setting('t.diana')::uuid,
+  'mercaderista', 'ninguno', 'ninguno', 'ninguno', false, current_setting('t.diana_active')::boolean,
+  array[(select client_id from public.clients where active order by client_id desc limit 1)]);
+reset role;
+select u.role as role_debe_ser_merchandiser,
+       u.account_type as tipo_debe_ser_mercaderista,
+       (select count(*) from public.user_modules um where um.user_id = u.id) as modulos_debe_ser_0,
+       (select coalesce(jsonb_agg(client_id order by client_id), '[]'::jsonb)
+          from public.client_assignments where user_id = u.id)
+         = current_setting('t.clientes_antes')::jsonb as clientes_iguales_debe_ser_true,
+       jsonb_array_length(current_setting('t.clientes_antes')::jsonb) >= 1 as tenia_clientes_debe_ser_true
+from public.users u where u.id = current_setting('t.diana')::uuid;
+rollback;
+-- Esperado: merchandiser, mercaderista, 0, true, true. (§6.2: si deja de ser
+-- miembro, sus asignaciones no se tocan, aunque llegue p_client_ids.)
+
+-- 5j) Clientes {X,Y} para jleon, luego null no los toca; log de cada llamada.
+begin;
+select set_config('t.jleon', (select id::text from public.users where email='jleon@ponce-benzo.com'), true);
+select set_config('t.diego', (select id::text from public.users where email='dmori@ponce-benzo.com'), true);
+select set_config('t.x', (select client_id::text from public.clients where active order by client_id limit 1), true);
+select set_config('t.y', (select client_id::text from public.clients where active order by client_id limit 1 offset 1), true);
+select set_config('t.clientes_antes', (
+  select coalesce(jsonb_agg(client_id order by client_id), '[]'::jsonb)::text
+  from public.client_assignments where user_id = current_setting('t.jleon')::uuid), true);
+select set_config('t.logs_antes', (
+  select count(*)::text from public.user_permission_log where user_id = current_setting('t.jleon')::uuid), true);
+select set_config('request.jwt.claims', json_build_object('sub',current_setting('t.diego'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_set_user_permissions(current_setting('t.jleon')::uuid,
+  'miembro', 'edicion', 'edicion', 'edicion', false, true,
+  array[current_setting('t.x')::uuid, current_setting('t.y')::uuid]);
+reset role;
+select (select array_agg(client_id order by client_id) from public.client_assignments
+         where user_id = current_setting('t.jleon')::uuid)
+         = array[current_setting('t.x')::uuid, current_setting('t.y')::uuid] as solo_x_y_debe_ser_true,
+       l.changed_by = current_setting('t.diego')::uuid as changed_by_diego_debe_ser_true,
+       l.before -> 'client_ids' = current_setting('t.clientes_antes')::jsonb as before_clientes_debe_ser_true,
+       l.after -> 'client_ids' = jsonb_build_array(current_setting('t.x'), current_setting('t.y')) as after_clientes_debe_ser_true
+from public.user_permission_log l
+where l.user_id = current_setting('t.jleon')::uuid
+order by l.changed_at desc, l.log_id desc limit 1;
+set local role authenticated;
+select public.admin_set_user_permissions(current_setting('t.jleon')::uuid,
+  'miembro', 'edicion', 'edicion', 'edicion', false, true, null);
+reset role;
+select (select array_agg(client_id order by client_id) from public.client_assignments
+         where user_id = current_setting('t.jleon')::uuid)
+         = array[current_setting('t.x')::uuid, current_setting('t.y')::uuid] as null_no_toca_debe_ser_true,
+       (select count(*) from public.user_permission_log where user_id = current_setting('t.jleon')::uuid)
+         - current_setting('t.logs_antes')::int as logs_nuevos_debe_ser_2,
+       (select count(*) from public.user_permission_log
+         where user_id = current_setting('t.jleon')::uuid
+           and changed_by = current_setting('t.diego')::uuid
+           and after -> 'client_ids' = jsonb_build_array(current_setting('t.x'), current_setting('t.y'))
+           and before ? 'client_ids') as logs_de_diego_con_x_y_debe_ser_2;
+rollback;
+-- Esperado: true, true, true, true; luego true, 2, 2. (X < Y por el order by;
+-- client_ids del log va ordenado. Dentro de una transacción now() no avanza,
+-- por eso el primer select desempata por log_id y el segundo cuenta filas.)
+-- Nota: logs_de_diego_con_x_y = 2 porque la segunda llamada deja X,Y en
+-- before y after.
+
+-- 5k) Un vendedor llama a la reasignación: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_reassign_open_deals(auth.uid(), auth.uid());
+rollback;
+-- Esperado: ERROR solo_admin.
+
+-- 5l) Reasignar los negocios abiertos de jleon a Diego.
+--     Fixture: 2 negocios abiertos y 1 ganado (cerrado) de jleon en un
+--     cliente suyo.
+begin;
+select set_config('t.jleon', (select id::text from public.users where email='jleon@ponce-benzo.com'), true);
+select set_config('t.diego', (select id::text from public.users where email='dmori@ponce-benzo.com'), true);
+select set_config('t.cli', (select client_id::text from public.clients where active order by client_id limit 1), true);
+insert into public.client_assignments (user_id, client_id)
+values (current_setting('t.jleon')::uuid, current_setting('t.cli')::uuid)
+on conflict do nothing;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+select 'Fixture abierto ' || g, current_setting('t.cli')::uuid, current_setting('t.jleon')::uuid,
+       (select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1), 'linea_nueva'
+from generate_series(1, 2) g;
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type, won_note)
+values ('Fixture ganado', current_setting('t.cli')::uuid, current_setting('t.jleon')::uuid,
+        (select stage_id from public.pipeline_stages where kind = 'won' order by position limit 1), 'linea_nueva', 'Prueba');
+select set_config('t.abiertos', (
+  select count(*)::text from public.deals
+  where owner_user_id = current_setting('t.jleon')::uuid and closed_at is null), true);
+select set_config('request.jwt.claims', json_build_object('sub',current_setting('t.diego'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.admin_open_deals_count(current_setting('t.jleon')::uuid)
+         = current_setting('t.abiertos')::int as conteo_antes_debe_ser_true;
+select public.admin_reassign_open_deals(current_setting('t.jleon')::uuid, current_setting('t.diego')::uuid)
+         = current_setting('t.abiertos')::int as movidos_debe_ser_true;
+select public.admin_open_deals_count(current_setting('t.jleon')::uuid) as conteo_despues_debe_ser_0;
+reset role;
+select
+  (select count(*) from public.deals where title like 'Fixture abierto %'
+     and client_id = current_setting('t.cli')::uuid
+     and owner_user_id = current_setting('t.diego')::uuid) as abiertos_de_diego_debe_ser_2,
+  (select owner_user_id = current_setting('t.jleon')::uuid from public.deals
+     where title = 'Fixture ganado' and client_id = current_setting('t.cli')::uuid) as ganado_sigue_de_jleon_debe_ser_true,
+  (select count(*) from public.deal_activities a join public.deals d on d.deal_id = a.deal_id
+     where d.title like 'Fixture abierto %' and d.client_id = current_setting('t.cli')::uuid
+       and a.type = 'nota' and a.author_user_id = current_setting('t.diego')::uuid
+       and a.body = format('Reasignado de %s a %s',
+                           (select full_name from public.users where id = current_setting('t.jleon')::uuid),
+                           (select full_name from public.users where id = current_setting('t.diego')::uuid))
+  ) as notas_debe_ser_2,
+  (select count(*) from public.deal_activities a join public.deals d on d.deal_id = a.deal_id
+     where d.title = 'Fixture ganado' and d.client_id = current_setting('t.cli')::uuid) as notas_ganado_debe_ser_0;
+rollback;
+-- Esperado: true, true, 0; luego 2, true, 2, 0. (Mueve solo closed_at is null;
+-- una nota "Reasignado de <jleon> a <Diego>" por negocio, autor Diego.
+-- Diego pasa fn_deals_before_write por role = 'admin'.)
