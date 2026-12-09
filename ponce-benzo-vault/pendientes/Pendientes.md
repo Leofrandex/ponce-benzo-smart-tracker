@@ -13,6 +13,18 @@ Este documento almacena las preguntas por resolver, datos necesarios por parte d
 
 ---
 
+## 🔐 CRM Fase 2: permisos por área, pipeline y Hoy (2026-12-09)
+
+Código listo en `feat/crm-fase1` (`3e51b7f..803f3d9`), sin aplicar ni publicar. Ver [[decisiones/ADR-020-Permisos-Por-Area|ADR-020]] y [[logs/Log-2026-12-09|Log 2026-12-09]]. **Orden obligatorio, cada paso con OK de Sebastián:**
+- [ ] Publicar la OTA (pestaña Hoy) y confirmar en la vista de versiones que el colaborador y la cuenta de prueba ya la tienen instalada.
+- [ ] Comparar `fn_clientes_resumen` y `fn_deals_before_write` de producción contra el repo.
+- [ ] Aplicar `2026-12-09-fase2-01a/01b/01c` y correr `tools/check_fase2_01.sql`.
+- [ ] Cargar `SUPABASE_SERVICE_ROLE_KEY` en Vercel.
+- [ ] Merge a `master`, push al espejo y smoke: alta de usuario, ficha, pipeline, cambiar contraseña y app Hoy en el teléfono. En el teléfono, revisar si queda doble margen arriba bajo el header.
+- [ ] Fase 2 (RLS por área), unos días después: revocar UPDATE de `pipeline_stages.archived_at`, pasar los filtros `role === 'vendedor'` a `account_type` y retirar `role`, `user_modules` e `is_supervisor`.
+- [ ] Más adelante: avisar en la ficha si al quitar un cliente quedan negocios abiertos huérfanos; dejar registro de los reseteos de contraseña; focus trap en los paneles.
+- [ ] Confirmar con Sebastián que está bien que el colaborador pierda el acceso al hub (spec §9: pasa a mercaderista).
+
 ## 💼 CRM — Fase 1 (aprobado 2026-10-09)
 
 - [x] Plan `docs/superpowers/plans/2026-10-09-crm-fase1.md` ejecutado en la rama `feat/crm-fase1` (2026-10-09/11).
@@ -35,7 +47,7 @@ Este documento almacena las preguntas por resolver, datos necesarios por parte d
 - [ ] Build de la APK con el check-in que tolera tiendas sin GPS.
 - [ ] Confirmar nombres completos: Eugenio ya es "Eugenio Gallardo"; falta Faria/Farías y Daniel Peraza Villegas.
 - [ ] Entregar contraseñas temporales en privado.
-- [ ] CRM: que el admin asigne clientes a vendedores (varios por cliente ya está soportado en datos) y dé de alta usuarios desde el hub.
+- [x] CRM: que el admin asigne clientes a vendedores y dé de alta usuarios desde el hub. Código hecho el 2026-12-09 (pestaña Usuarios); falta la salida, ver la sección Fase 2 arriba.
 
 ---
 
