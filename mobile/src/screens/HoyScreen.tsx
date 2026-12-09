@@ -12,12 +12,14 @@ export function HoyScreen() {
   const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
   const { user } = useAuth();
-  const { routeItems, completedCount, totalCount, sessionActive, sessionEnded } = useRouteCtx();
+  const { completedCount, totalCount, sessionActive, sessionEnded, sessionResolved, routeLoading } = useRouteCtx();
 
   const jornada = sessionActive ? 'ACTIVE' : sessionEnded ? 'ENDED' : 'NONE';
   const suelto = puedeSuelto(user);
-  const vista = vistaInicial({ suelto, jornada });
-  const ruta = tarjetaRuta({ totalParadas: routeItems.length === 0 ? 0 : totalCount, visitadas: completedCount, jornada });
+  const vista = vistaInicial({ suelto, jornada, listo: sessionResolved });
+  const ruta = routeLoading
+    ? { habilitada: false, texto: 'Cargando…' }
+    : tarjetaRuta({ totalParadas: totalCount, visitadas: completedCount, jornada });
 
   // La jornada se resuelve de forma asincrona al abrir la app: si resulta activa
   // (o el usuario no tiene reporte suelto) este selector no tiene nada que ofrecer.
@@ -25,7 +27,7 @@ export function HoyScreen() {
     if (isFocused && vista === 'ruta') navigation.replace('Ruta');
   }, [isFocused, vista, navigation]);
 
-  if (vista === 'ruta') return <SafeAreaView style={styles.safe} />;
+  if (vista !== 'selector') return <SafeAreaView style={styles.safe} />;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -52,7 +54,7 @@ export function HoyScreen() {
         <Ionicons name="add-circle" size={26} color={colors.accent} />
         <View style={styles.cardText}>
           <Text style={styles.cardTitle}>Reporte suelto</Text>
-          <Text style={styles.cardSub}>Cualquier sucursal, esté o no en tu ruta</Text>
+          <Text style={styles.cardSub}>Elige cualquier sucursal</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
       </TouchableOpacity>

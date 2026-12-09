@@ -61,3 +61,15 @@ test('mercaderista sin suelto y sin ruta hoy: vista ruta, nunca selector', () =>
   const suelto = puedeSuelto({ can_report_adhoc: false });
   assert.equal(vistaInicial({ suelto, jornada: 'NONE' }), 'ruta');
 });
+
+test('vistaInicial: suelto y aun no listo -> cargando (sin parpadeo del selector)', () => {
+  assert.equal(vistaInicial({ suelto: true, jornada: 'NONE', listo: false }), 'cargando');
+});
+
+test('vistaInicial: sin suelto no espera: ruta aunque no este listo', () => {
+  assert.equal(vistaInicial({ suelto: false, jornada: 'NONE', listo: false }), 'ruta');
+});
+
+test('vistaInicial: suelto y listo con jornada ACTIVE -> ruta', () => {
+  assert.equal(vistaInicial({ suelto: true, jornada: 'ACTIVE', listo: true }), 'ruta');
+});

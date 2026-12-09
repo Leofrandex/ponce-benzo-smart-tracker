@@ -1,6 +1,6 @@
 import type { User } from '../types';
 
-export type HoyVista = 'selector' | 'ruta';
+export type HoyVista = 'selector' | 'ruta' | 'cargando';
 type Jornada = 'NONE' | 'ACTIVE' | 'ENDED';
 
 // can_report_adhoc manda; si la columna aun no existe (migracion sin aplicar),
@@ -12,8 +12,12 @@ export function puedeSuelto(
   return u.can_report_adhoc ?? (Boolean(u.is_supervisor) || u.role === 'colaborador');
 }
 
-export function vistaInicial(args: { suelto: boolean; jornada: Jornada }): HoyVista {
-  return !args.suelto || args.jornada === 'ACTIVE' ? 'ruta' : 'selector';
+// `listo` = la jornada y la ruta de hoy ya se leyeron. Mientras no lo esten, quien
+// tiene reporte suelto ve 'cargando' (pantalla en blanco) para no parpadear el selector.
+export function vistaInicial(args: { suelto: boolean; jornada: Jornada; listo?: boolean }): HoyVista {
+  if (!args.suelto) return 'ruta';
+  if (args.listo === false) return 'cargando';
+  return args.jornada === 'ACTIVE' ? 'ruta' : 'selector';
 }
 
 export function tarjetaRuta(
