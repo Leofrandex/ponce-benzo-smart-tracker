@@ -14,6 +14,8 @@ test("codigoDeError extrae el codigo conocido o null", () => {
 test("textos nuevos de las rutas", () => {
   assert.equal(errorHumano("permisos_incoherentes"), "El tipo de cuenta y las áreas no coinciden. Revisa la ficha.");
   assert.equal(errorHumano("datos_invalidos"), "Revisa los datos del formulario.");
+  assert.equal(errorHumano("estado_inconsistente"), "El acceso quedó en un estado inconsistente. Avísale a soporte.");
+  assert.equal(errorHumano("limpieza_fallo"), "No se pudo completar el alta. Avísale a soporte.");
 });
 
 const GENERICO = "No se pudo guardar. Intenta de nuevo.";

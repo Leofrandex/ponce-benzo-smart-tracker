@@ -118,8 +118,9 @@ export async function crearUsuario(d: Deps, body: unknown): Promise<Respuesta> {
   if ("error" in creado) return creado.error === "correo_existe" ? err("correo_existe") : deError(creado.error);
   const user_id = creado.id;
 
-  // Desde aquí, cualquier falla borra el usuario de Auth (la fila de public.users
-  // cae por ON DELETE CASCADE): no quedan huérfanos.
+  // Desde aquí, cualquier falla intenta borrar el usuario de Auth (la fila de
+  // public.users cae por ON DELETE CASCADE). Si ese borrado falla, la respuesta
+  // es limpieza_fallo: puede quedar un huérfano y hay que avisar.
   let fallo: Respuesta | null = null;
   try {
     await d.insertProfile({
@@ -145,7 +146,9 @@ export async function crearUsuario(d: Deps, body: unknown): Promise<Respuesta> {
     try {
       await d.deleteAuthUser(user_id);
     } catch {
-      // El error original es el que importa; la limpieza fallida no lo tapa.
+      // Quedó un usuario en Auth (y quizá su fila): se avisa con un código propio
+      // y la causa original, sin mensajes crudos.
+      return { status: 500, json: { error: "limpieza_fallo", causa: (fallo.json as { error: string }).error } };
     }
     return fallo;
   }
@@ -162,13 +165,14 @@ export async function actualizarUsuario(d: Deps, id: string, body: unknown, acti
   const r = await d.setPermissions({ ...ficha, user_id: id });
   if (r.error) return deError(r.error);
 
-  if (ficha.active !== activoAntes) {
-    const ban = await d.setBan(id, !ficha.active);
-    if (ban.error) {
-      // La base y Auth no pueden quedar distintas: se devuelve active a como estaba.
-      await d.setPermissions({ ...ficha, active: activoAntes, user_id: id });
-      return err("ban_fallo", 500);
-    }
+  // El ban va siempre (es idempotente): si una vez quedó a medias (caída entre la
+  // RPC y el ban), el reintento repara Auth aunque active ya no cambie.
+  const ban = await d.setBan(id, !ficha.active);
+  if (ban.error) {
+    if (ficha.active === activoAntes) return err("ban_fallo", 500);
+    // La base y Auth no pueden quedar distintas: se devuelve active a como estaba.
+    const rev = await d.setPermissions({ ...ficha, active: activoAntes, user_id: id });
+    return err(rev.error ? "estado_inconsistente" : "ban_fallo", 500);
   }
   return { status: 200, json: { ok: true } };
 }

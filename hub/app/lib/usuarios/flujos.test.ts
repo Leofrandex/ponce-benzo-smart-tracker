@@ -104,6 +104,17 @@ test("crear: si la RPC falla despues de crear, se borra el usuario de Auth y se 
   assert.deepEqual(f.of("deleteAuthUser").map((c) => c.args), [[ID]]);
 });
 
+test("crear: si la limpieza de Auth falla, 500 limpieza_fallo con la causa", async () => {
+  const f = fakes({
+    setPermissions: async () => ({ error: "ultimo_admin" }),
+    deleteAuthUser: async () => { throw new Error("limpieza"); },
+  });
+  const r = await crearUsuario(f.d, ALTA);
+  assert.equal(r.status, 500);
+  assert.deepEqual(r.json, { error: "limpieza_fallo", causa: "ultimo_admin" });
+  assert.ok(!JSON.stringify(r.json).includes("-"), "sin contrasena en el error");
+});
+
 test("crear: si insertProfile lanza, se borra el usuario de Auth y no se llama a la RPC", async () => {
   const f = fakes({ insertProfile: async () => { throw new Error('duplicate key value violates "users_pkey"'); } });
   const r = await crearUsuario(f.d, ALTA);
@@ -190,13 +201,36 @@ test("actualizar: id o cuerpo invalidos dan 400", async () => {
   assert.equal(f.of("setPermissions").length, 0);
 });
 
-test("actualizar: sin cambio de active no se llama al ban", async () => {
+test("actualizar: el ban se aplica siempre, aunque active no cambie (repara Auth en un reintento)", async () => {
   const f = fakes();
   const r = await actualizarUsuario(f.d, ID, FICHA, true);
   assert.equal(r.status, 200);
   assert.deepEqual(r.json, { ok: true });
-  assert.equal(f.of("setBan").length, 0);
+  assert.deepEqual(f.of("setBan").map((c) => c.args), [[ID, false]]);
+  // Reintento tras una caida entre la RPC y el ban: la base ya dice inactivo.
+  const g = fakes();
+  await actualizarUsuario(g.d, ID, { ...FICHA, active: false }, false);
+  assert.deepEqual(g.of("setBan").map((c) => c.args), [[ID, true]]);
   assert.equal(f.of("setPermissions").length, 1);
+});
+
+test("actualizar: ban fallido sin cambio de active da ban_fallo y no revierte", async () => {
+  const f = fakes({ setBan: async () => ({ error: "boom" }) });
+  const r = await actualizarUsuario(f.d, ID, FICHA, true);
+  assert.equal(r.status, 500);
+  assert.deepEqual(r.json, { error: "ban_fallo" });
+  assert.equal(f.of("setPermissions").length, 1);
+});
+
+test("actualizar: si tambien falla la reversion, 500 estado_inconsistente", async () => {
+  let n = 0;
+  const f = fakes({
+    setBan: async () => ({ error: "boom" }),
+    setPermissions: async () => (++n === 1 ? {} : { error: "timeout" }),
+  });
+  const r = await actualizarUsuario(f.d, ID, { ...FICHA, active: false }, true);
+  assert.equal(r.status, 500);
+  assert.deepEqual(r.json, { error: "estado_inconsistente" });
 });
 
 test("actualizar: desactivar banea y reactivar desbanea", async () => {

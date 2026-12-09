@@ -19,6 +19,8 @@ const TEXTOS: Record<string, string> = {
   ban_fallo: "No se pudo bloquear o desbloquear el acceso. Intenta de nuevo.",
   permisos_incoherentes: "El tipo de cuenta y las áreas no coinciden. Revisa la ficha.",
   datos_invalidos: "Revisa los datos del formulario.",
+  estado_inconsistente: "El acceso quedó en un estado inconsistente. Avísale a soporte.",
+  limpieza_fallo: "No se pudo completar el alta. Avísale a soporte.",
 };
 
 // Devuelve el código conocido que aparece como palabra completa en el mensaje

@@ -54,7 +54,8 @@ export async function contexto() {
     },
 
     async deleteAuthUser(id) {
-      await admin().auth.admin.deleteUser(id);
+      const { error } = await admin().auth.admin.deleteUser(id);
+      if (error) throw new Error("limpieza_fallo");
     },
 
     async insertProfile(row) {
