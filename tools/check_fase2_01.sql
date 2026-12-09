@@ -12,7 +12,17 @@
 --    del paso 2 de la migración. (Después de aplicada ya no sirve: el
 --    colaborador pasa a role 'merchandiser' e is_supervisor queda en false.)
 -- ============================================================
+select p.*,
+       -- Después (sincronía §4.3, paso 3 de la migración):
+       case p.account_type when 'administrador' then 'admin' when 'miembro' then 'vendedor'
+                           when 'mercaderista' then 'merchandiser' end as role_despues,
+       case when p.account_type = 'administrador' then 'admin'
+            when p.account_type = 'miembro' then 'vendedor' end as tracker_despues,
+       case when p.account_type = 'administrador' then 'admin'
+            when p.account_type = 'miembro' and p.perm_ventas <> 'ninguno' then 'vendedor' end as crm_despues
+from (
 select u.email, u.full_name, u.role, u.is_supervisor, u.active,
+       (select um.role from public.user_modules um where um.user_id = u.id and um.module = 'tracker') as tracker_role,
        (select um.role from public.user_modules um where um.user_id = u.id and um.module = 'crm') as crm_role,
        case u.role
          when 'admin'        then 'administrador'
@@ -35,13 +45,19 @@ select u.email, u.full_name, u.role, u.is_supervisor, u.active,
          else false
        end as can_report_adhoc
 from public.users u
-order by account_type, perm_ventas, u.email;
+) p
+order by p.account_type, p.perm_ventas, p.email;
 -- Esperado (22 filas): 4 administradores, todo 'edicion' (solo
 -- sebastian.castro@oitove.com con can_report_adhoc = true); 9 miembros, Cartera
 -- y Trade 'edicion', Ventas 'edicion' salvo Diana Delgado, Jonathan Fernández y
 -- Joseph Padilla ('ninguno'), todos con can_report_adhoc = false; 9 mercaderistas
 -- todo 'ninguno' (colaborador@ponce-benzo.com con can_report_adhoc = true;
 -- Milagros con active = false). Ninguna fila con account_type null.
+-- Columnas *_despues: los 4 administradores role/tracker/crm = admin (Jollalvis
+-- y Sebastián ganan crm admin; Rosli pasa de gerencia a admin); los 9 miembros
+-- role/tracker = vendedor, crm = vendedor salvo los 3 sin Ventas (null); los 9
+-- mercaderistas role = merchandiser y sin módulos (el colaborador pierde su
+-- fila tracker).
 
 -- ============================================================
 -- 1) ESTADO DESPUÉS DE LA MIGRACIÓN
@@ -57,10 +73,23 @@ select
   (select count(*) from public.users where role = 'colaborador') as colaboradores_debe_ser_0,
   (select count(*) from public.users where is_supervisor) as supervisores_debe_ser_0,
   (select count(*) from public.user_modules where module = 'crm' and role = 'gerencia') as gerencia_debe_ser_0,
-  (select count(*) from public.users) - (select count(distinct user_id) from public.user_permission_log) as sin_log_debe_ser_0;
--- Esperado: 4, 9, 9, 3, 2, 0, 0, 0, 0. (§9: 4 admin → administrador; 9
--- vendedores → miembro, 3 sin fila crm; 8 merchandiser + colaborador →
--- mercaderista; suelto = Sebastián (admin con is_supervisor) + colaborador.)
+  (select count(*) from public.users) - (select count(distinct user_id) from public.user_permission_log) as sin_log_debe_ser_0,
+  (select count(*) from public.users where role = 'admin')        as role_admin_debe_ser_4,
+  (select count(*) from public.users where role = 'vendedor')     as role_vendedor_debe_ser_9,
+  (select count(*) from public.users where role = 'merchandiser') as role_merch_debe_ser_9,
+  (select count(*) from public.user_modules where module = 'crm' and role = 'admin')        as crm_admin_debe_ser_4,
+  (select count(*) from public.user_modules where module = 'crm' and role = 'vendedor')     as crm_vendedor_debe_ser_6,
+  (select count(*) from public.user_modules where module = 'tracker' and role = 'admin')    as tracker_admin_debe_ser_4,
+  (select count(*) from public.user_modules where module = 'tracker' and role = 'vendedor') as tracker_vendedor_debe_ser_9,
+  (select count(*) from public.user_modules um join public.users u on u.id = um.user_id
+     where u.account_type = 'mercaderista') as modulos_de_mercaderistas_debe_ser_0;
+-- Esperado: 4, 9, 9, 3, 2, 0, 0, 0, 0, 4, 9, 9, 4, 6, 4, 9, 0. (§9: 4 admin →
+-- administrador; 9 vendedores → miembro, 3 sin fila crm; 8 merchandiser +
+-- colaborador → mercaderista; suelto = Sebastián (admin con is_supervisor) +
+-- colaborador. §4.3 completa: role sigue al tipo; crm admin = los 4
+-- administradores (Diego, Rosli ex gerencia, Jollalvis y Sebastián nuevos);
+-- crm vendedor = los 6 miembros con Ventas; tracker = 4 admin + 9 vendedor;
+-- mercaderistas sin módulos.)
 
 -- 1b) Grants y políticas de users / user_modules.
 select

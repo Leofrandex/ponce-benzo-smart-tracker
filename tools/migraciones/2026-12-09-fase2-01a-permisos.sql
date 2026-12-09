@@ -12,8 +12,8 @@
 -- En orden:
 --   1. Columnas nuevas de users (nullable).
 --   2. Mapeo de §9.
---   3. Sincronía §4.3 sobre las columnas viejas (colaborador → merchandiser,
---      crm gerencia → admin, is_supervisor = false).
+--   3. Sincronía §4.3 completa sobre las columnas viejas (users.role,
+--      user_modules tracker/crm, is_supervisor = false).
 --   4. not null, defaults y checks (§4.2).
 --   5. user_permission_log + una fila por usuario.
 --   6. Cierre de users (sin FOR ALL, sin INSERT/DELETE para authenticated).
@@ -75,9 +75,46 @@ update public.users u set
 where u.account_type is null;
 
 -- ── 3. Sincronía §4.3 sobre las columnas viejas ─────────────
-update public.users set role = 'merchandiser' where role = 'colaborador';
-update public.user_modules set role = 'admin' where module = 'crm' and role = 'gerencia';
+-- Tabla completa de §4.3, derivada de las columnas nuevas (la misma que
+-- escribe la RPC), para todos los usuarios:
+--   administrador → role admin,        tracker admin,    crm admin
+--   miembro       → role vendedor,     tracker vendedor, crm vendedor si Ventas ≠ ninguno (si no, se borra)
+--   mercaderista  → role merchandiser, sin tracker ni crm
+--   is_supervisor = false para todos.
+-- Con los datos de hoy: Jollalvis y Sebastián ganan crm admin, Rosli pasa de
+-- gerencia a admin y el colaborador pierde su fila tracker.
+update public.users set role = case account_type
+                                 when 'administrador' then 'admin'
+                                 when 'miembro'       then 'vendedor'
+                                 when 'mercaderista'  then 'merchandiser'
+                               end
+where role is distinct from case account_type
+                              when 'administrador' then 'admin'
+                              when 'miembro'       then 'vendedor'
+                              when 'mercaderista'  then 'merchandiser'
+                            end;
 update public.users set is_supervisor = false where is_supervisor;
+
+insert into public.user_modules (user_id, module, role)
+select u.id, 'tracker', case u.account_type when 'administrador' then 'admin' else 'vendedor' end
+from public.users u
+where u.account_type in ('administrador','miembro')
+on conflict (user_id, module) do update set role = excluded.role
+  where public.user_modules.role is distinct from excluded.role;
+
+insert into public.user_modules (user_id, module, role)
+select u.id, 'crm', case u.account_type when 'administrador' then 'admin' else 'vendedor' end
+from public.users u
+where u.account_type = 'administrador'
+   or (u.account_type = 'miembro' and u.perm_ventas <> 'ninguno')
+on conflict (user_id, module) do update set role = excluded.role
+  where public.user_modules.role is distinct from excluded.role;
+
+delete from public.user_modules um
+using public.users u
+where u.id = um.user_id
+  and (u.account_type = 'mercaderista'
+       or (um.module = 'crm' and u.account_type = 'miembro' and u.perm_ventas = 'ninguno'));
 
 -- ── 4. not null, defaults y checks (§4.2) ───────────────────
 alter table public.users alter column account_type     set not null;

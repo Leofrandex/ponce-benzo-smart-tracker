@@ -1,3 +1,9 @@
+// OBSOLETO desde la migracion 2026-12-09-fase2-01a-permisos.sql: las cuentas se crean y
+// editan desde el hub (Configuracion -> Usuarios, RPC admin_set_user_permissions). Este script
+// no escribe account_type/perm_*/can_report_adhoc ni sincroniza user_modules (spec Fase 2 §4.3):
+// un alta nueva falla (account_type not null) y un upsert sobre una cuenta existente le cambia
+// role sin sus permisos. No usar.
+//
 // tools/alta-usuario.ts
 //
 // Alta idempotente de UNA cuenta (Auth + public.users) con contrasena temporal generada.
