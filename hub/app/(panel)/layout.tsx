@@ -6,11 +6,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LogOut, LayoutDashboard, ClipboardList, Map, Building2, Store, Settings, Users, MoreHorizontal,
+  LogOut, KeyRound, LayoutDashboard, ClipboardList, Map, Building2, Store, Settings, Users, MoreHorizontal,
   SquareKanban, PanelLeftClose, PanelLeftOpen, type LucideIcon,
 } from "lucide-react";
 import PageTransition from "@/app/components/PageTransition";
 import CuentaDeCampo from "@/app/components/CuentaDeCampo";
+import { CambiarPassword } from "@/app/components/usuario/CambiarPassword";
 import { useAuth } from "@/app/lib/auth-context";
 import { ACCOUNT_LABEL, canOpenPath, isAdmin } from "@/app/lib/permissions";
 import { CONFIG_ITEM, bottomNav, initials, isActive, visibleNavGroups, type NavIcon, type NavItem } from "@/app/lib/nav";
@@ -66,6 +67,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const { signOut, profile, perms, loading } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [cambiarPw, setCambiarPw] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [ready, setReady] = useState(false);
   const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
@@ -162,6 +164,9 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
               {profile?.full_name}
               <small>{perms.type ? ACCOUNT_LABEL[perms.type] : ""}</small>
             </span>
+            <button type="button" className="sidebar-logout" onClick={() => setCambiarPw(true)} aria-label="Cambiar contraseña" data-tip="Cambiar contraseña">
+              <KeyRound size={16} aria-hidden="true" />
+            </button>
             <button type="button" className="sidebar-logout" onClick={handleLogout} aria-label="Cerrar sesión" data-tip="Cerrar sesión">
               <LogOut size={16} aria-hidden="true" />
             </button>
@@ -180,6 +185,17 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", fontWeight: 500 }}>{dateStr}</span>
+            <button
+              type="button"
+              onClick={() => setCambiarPw(true)}
+              aria-label="Cambiar contraseña"
+              style={{
+                background: "var(--bg-elevated)", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)",
+                padding: "6px 8px", color: "var(--text-secondary)", cursor: "pointer", display: "flex", alignItems: "center",
+              }}
+            >
+              <KeyRound size={13} />
+            </button>
             <button
               onClick={handleLogout}
               aria-label="Cerrar sesión"
@@ -237,6 +253,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           </nav>
         </MoreSheet>
       </div>
+      {cambiarPw && <CambiarPassword onClose={() => setCambiarPw(false)} />}
     </div>
   );
 }
