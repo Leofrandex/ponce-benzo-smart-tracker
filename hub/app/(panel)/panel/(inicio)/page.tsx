@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { useAuth } from "@/app/lib/auth-context";
+import { canView, isAdmin } from "@/app/lib/permissions";
 import {
   fetchResumen, fetchCumplimiento, fetchVisitasPorCliente, fetchAnomalias,
   fetchTiendasSinVisita, fetchTiendasCriticas, fetchBacklogTareas,
@@ -38,8 +39,17 @@ function fechaCorta(d: string) {
 // un dia entero del rango sin que nada falle (nos paso: dio 848 en vez de 872
 // planificadas). Por eso se arma el string a mano con los getters locales.
 function PanelInner() {
-  const { profile } = useAuth();
-  const esAdmin = profile?.role === "admin";
+  const { perms } = useAuth();
+  // El tablero del equipo de campo es de Trade: sin acceso no se monta (ni consulta).
+  return (
+    <>
+      <Bienvenida />
+      {canView(perms, "trade") && <EquipoDeCampo esAdmin={isAdmin(perms)} />}
+    </>
+  );
+}
+
+function EquipoDeCampo({ esAdmin }: { esAdmin: boolean }) {
 
   // El periodo vive en la URL (?desde=&hasta=) para que sea compartible y
   // sobreviva a la navegacion "atras" desde un KPI clicable.
@@ -70,8 +80,6 @@ function PanelInner() {
 
   return (
     <>
-      <Bienvenida />
-
       <div style={{ marginTop: "8px" }}>
         <h2 style={{ fontSize: "var(--text-lg)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Equipo de campo</h2>
         <p className="text-muted text-sm" style={{ marginTop: "4px" }}>

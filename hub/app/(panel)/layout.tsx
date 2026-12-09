@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import PageTransition from "@/app/components/PageTransition";
 import { useAuth } from "@/app/lib/auth-context";
-import { canConfigure, roleLabel } from "@/app/lib/roles";
-import { CONFIG_ITEM, NAV_GROUPS, bottomNav, initials, isActive, type NavIcon, type NavItem } from "@/app/lib/nav";
+import { ACCOUNT_LABEL, canOpenPath, isAdmin } from "@/app/lib/permissions";
+import { CONFIG_ITEM, bottomNav, initials, isActive, visibleNavGroups, type NavIcon, type NavItem } from "@/app/lib/nav";
 import { browserStorage, readCollapsed, writeCollapsed } from "@/app/lib/sidebarPref";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
@@ -63,15 +63,21 @@ function MoreSheet({ open, onClose, children }: { open: boolean; onClose: () => 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { signOut, profile } = useAuth();
+  const { signOut, profile, perms, loading } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [ready, setReady] = useState(false);
   const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
-  const canConfig = canConfigure(profile?.role);
+  const canConfig = isAdmin(perms);
+  const allowed = canOpenPath(perms, pathname);
 
   // Navegar cierra el sheet.
   useEffect(() => { setMoreOpen(false); }, [pathname]);
+
+  // Un área en Sin acceso (o Configuración sin ser admin) vuelve a Inicio, ya con el perfil cargado.
+  useEffect(() => {
+    if (!loading && profile && !allowed) router.replace("/panel");
+  }, [loading, profile, allowed, router]);
 
   // La preferencia se lee al montar (no hay localStorage en el servidor) y la
   // transición se activa después, para que el menú no se anime al cargar.
@@ -114,10 +120,24 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     );
   };
 
-  const { primary, more } = bottomNav(canConfig);
+  const { primary, more } = bottomNav(perms);
   const moreActive = more.some((i) => isActive(i, pathname));
 
   const dateStr = new Date().toLocaleDateString("es-VE", { weekday: "short", day: "numeric", month: "short" });
+
+  // El mercaderista trabaja desde la app: el hub no le muestra el panel.
+  if (perms.type === "mercaderista") {
+    return (
+      <main style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+        gap: "16px", padding: "24px", textAlign: "center", background: "var(--bg-base)" }}>
+        <Image src="/pb_logo.png" alt="Ponce & Benzo" width={120} height={60} style={{ objectFit: "contain" }} />
+        <p style={{ fontSize: "var(--text-lg)", fontWeight: 600, maxWidth: "360px" }}>Tu cuenta es para la app de campo. Ábrela en tu teléfono.</p>
+        <button type="button" className="btn btn-primary" onClick={handleLogout}>
+          <LogOut size={16} aria-hidden="true" /> Cerrar sesión
+        </button>
+      </main>
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -129,7 +149,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         </div>
 
         <nav className="sidebar-nav" aria-label="Secciones">
-          {NAV_GROUPS.map((g, i) => (
+          {visibleNavGroups(perms).map((g, i) => (
             <div key={g.label ?? `g${i}`} className="sidebar-group" role="group" aria-label={g.label ?? undefined}>
               {g.label && <div className="sidebar-group-label" aria-hidden="true"><span className="sidebar-label">{g.label}</span></div>}
               {g.items.map(navLink)}
@@ -150,7 +170,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
             <span className="sidebar-avatar" aria-hidden="true">{initials(profile?.full_name)}</span>
             <span className="sidebar-label sidebar-user-name">
               {profile?.full_name}
-              <small>{roleLabel(profile?.role ?? "")}</small>
+              <small>{perms.type ? ACCOUNT_LABEL[perms.type] : ""}</small>
             </span>
             <button type="button" className="sidebar-logout" onClick={handleLogout} aria-label="Cerrar sesión" data-tip="Cerrar sesión">
               <LogOut size={16} aria-hidden="true" />
@@ -186,7 +206,8 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         </header>
 
         <PageTransition>
-          <main className="main-content">{children}</main>
+          {/* Mientras redirige, la página sin acceso no se monta (ni dispara consultas). */}
+          <main className="main-content">{profile && !allowed ? null : children}</main>
         </PageTransition>
 
         {/* Bottom Navigation (mobile only) */}
@@ -201,11 +222,13 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
               </Link>
             );
           })}
-          <button type="button" className={`nav-item ${moreActive ? "active" : ""}`} aria-haspopup="dialog"
-            aria-expanded={moreOpen} onClick={() => setMoreOpen(true)} style={{ fontFamily: "inherit" }}>
-            <MoreHorizontal size={22} strokeWidth={moreActive ? 2.2 : 1.8} />
-            <span className="nav-label">Más</span>
-          </button>
+          {more.length > 0 && (
+            <button type="button" className={`nav-item ${moreActive ? "active" : ""}`} aria-haspopup="dialog"
+              aria-expanded={moreOpen} onClick={() => setMoreOpen(true)} style={{ fontFamily: "inherit" }}>
+              <MoreHorizontal size={22} strokeWidth={moreActive ? 2.2 : 1.8} />
+              <span className="nav-label">Más</span>
+            </button>
+          )}
         </nav>
 
         <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)}>

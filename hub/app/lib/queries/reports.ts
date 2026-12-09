@@ -91,7 +91,7 @@ interface VisitJoinRow {
   status: "completed" | "skipped" | "anomaly";
   last_restock_date: string | null;
   anomaly_type: string[] | null;
-  users: { full_name: string | null; is_supervisor: boolean | null; role: string | null } | null;
+  users: { full_name: string | null; account_type: string | null } | null;
   supervisor: { full_name: string | null } | null;
   stores: { name: string | null; address: string | null; master_lat: number | null; master_lng: number | null } | null;
   visit_anomaly_products: { anomaly_type: string; products: { name: string | null } | null }[] | null;
@@ -99,7 +99,7 @@ interface VisitJoinRow {
 
 const VISIT_SELECT =
   "visit_id, store_id, check_in_time, check_in_location, photo_urls, observations, status, last_restock_date, anomaly_type, " +
-  "users:users!visits_user_id_fkey(full_name, is_supervisor, role), stores(name, address, master_lat, master_lng), " +
+  "users:users!visits_user_id_fkey(full_name, account_type), stores(name, address, master_lat, master_lng), " +
   "supervisor:users!visits_supervisor_present_user_id_fkey(full_name), " +
   "visit_anomaly_products(anomaly_type, products(name))";
 
@@ -178,7 +178,7 @@ async function mapVisitRows(rows: VisitJoinRow[]): Promise<SupervisorReport[]> {
       anomaly_type: v.anomaly_type,
       products_by_anomaly: productsByAnomaly,
       supervisor_name: v.supervisor?.full_name ?? null,
-      author_is_supervisor: Boolean(v.users?.is_supervisor) || v.users?.role === "admin",
+      author_is_supervisor: v.users?.account_type === "administrador",
     };
   });
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Building2, Plus, SquareKanban } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { hasCrmRole } from "@/app/lib/modules";
+import { canEdit, canView } from "@/app/lib/permissions";
 import { firstName } from "@/app/lib/nav";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { fetchDeals } from "@/app/lib/crm/queries";
@@ -16,8 +16,10 @@ import { SkeletonList } from "@/app/components/ui/Skeleton";
 
 // Bienvenida de Inicio (Spec Navegación §6): saludo, lo de hoy y accesos rápidos.
 export default function Bienvenida() {
-  const { profile, modules } = useAuth();
-  const ventas = hasCrmRole(modules);
+  // Las tarjetas y accesos de un área en Sin acceso no aparecen.
+  const { profile, perms } = useAuth();
+  const ventas = canView(perms, "ventas");
+  const cartera = canView(perms, "cartera");
   const qDeals = useSupabaseQuery(fetchDeals, [], "crm:deals");
   const qCumples = useSupabaseQuery(() => fetchCumpleanos(7), [], "dash:cumples");
   const cierran = dealsQueCierran(qDeals.data ?? [], profile?.id ?? "", iso(new Date()), 7);
@@ -34,9 +36,9 @@ export default function Bienvenida() {
       </div>
 
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-        {ventas && <Link href="/panel/crm?nueva=1" className="btn btn-primary"><Plus size={16} /> Oportunidad</Link>}
-        <Link href="/panel/crm" className="btn btn-secondary"><SquareKanban size={16} /> Ver pipeline</Link>
-        <Link href="/panel/clientes" className="btn btn-secondary"><Building2 size={16} /> Ver clientes</Link>
+        {canEdit(perms, "ventas") && <Link href="/panel/crm?nueva=1" className="btn btn-primary"><Plus size={16} /> Oportunidad</Link>}
+        {ventas && <Link href="/panel/crm" className="btn btn-secondary"><SquareKanban size={16} /> Ver pipeline</Link>}
+        {cartera && <Link href="/panel/clientes" className="btn btn-secondary"><Building2 size={16} /> Ver clientes</Link>}
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "16px", alignItems: "start" }}>
@@ -61,7 +63,7 @@ export default function Bienvenida() {
             )}
           </div>
         )}
-        <Cumpleanos rows={qCumples.data} error={qCumples.error} onRetry={qCumples.refetch} />
+        {cartera && <Cumpleanos rows={qCumples.data} error={qCumples.error} onRetry={qCumples.refetch} />}
       </div>
     </section>
   );

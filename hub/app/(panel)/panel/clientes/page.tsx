@@ -5,8 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { hasCrmRole } from "@/app/lib/modules";
-import { canConfigure } from "@/app/lib/roles";
+import { canEdit, canView, isAdmin } from "@/app/lib/permissions";
 import { createClient } from "@/app/lib/mutations/clients";
 import { ClientFormModal } from "@/app/components/clientes/ClientFormModal";
 import { CargaMasivaPanel } from "@/app/components/carga/CargaMasivaPanel";
@@ -37,10 +36,11 @@ function EstadoBadge({ status }: { status: ClienteResumen["status"] }) {
 const canal = (c: string | null) => (c ? CHANNEL_LABELS[c] ?? c : "—");
 
 function ClientesInner() {
-  const { modules, profile } = useAuth();
-  const ventas = hasCrmRole(modules);
-  // Admin crea clientes con los obligatorios y hace carga masiva; ventas crea prospectos.
-  const admin = canConfigure(profile?.role);
+  const { perms } = useAuth();
+  const ventas = canView(perms, "ventas");
+  // Admin crea clientes con los obligatorios y hace carga masiva; quien edita Cartera crea prospectos.
+  const admin = isAdmin(perms);
+  const puedeCrear = canEdit(perms, "cartera");
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -98,7 +98,7 @@ function ClientesInner() {
             {hayFiltros ? `${rows.length} de ${data.length} clientes` : `${data.length} clientes`}
           </p>
         </div>
-        {(admin || ventas) && vista === "lista" && (
+        {puedeCrear && vista === "lista" && (
           <button type="button" className="btn-crear" onClick={() => setCreating(true)}><Plus size={14} /> Cliente nuevo</button>
         )}
       </div>

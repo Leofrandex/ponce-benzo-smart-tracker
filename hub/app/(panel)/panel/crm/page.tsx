@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { hasCrmRole, isCrmManager } from "@/app/lib/modules";
+import { canEdit, isAdmin } from "@/app/lib/permissions";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { fetchCrmClients, fetchCrmUsers, fetchDeals, fetchLostReasons, fetchStages } from "@/app/lib/crm/queries";
 import { moveDeal } from "@/app/lib/crm/mutations";
@@ -23,9 +23,10 @@ import { PanelSkeleton } from "@/app/components/ui/Skeleton";
 type Pending = { dealId: string; stageId: string; kind: "won" | "lost" };
 
 function PipelineInner() {
-  const { profile, modules } = useAuth();
-  const manager = isCrmManager(modules);
-  const ventas = hasCrmRole(modules);
+  const { profile, perms } = useAuth();
+  const manager = isAdmin(perms);
+  // Crear y mover oportunidades; en Lectura el pipeline solo se mira.
+  const ventas = canEdit(perms, "ventas");
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -84,6 +85,7 @@ function PipelineInner() {
   }
 
   function onMove(dealId: string, stageId: string) {
+    if (!ventas) return;
     const current = (deals ?? []).find((d) => d.deal_id === dealId);
     if (!current || (moved[dealId] ?? current.stage_id) === stageId) return;
     const stage = (stages ?? []).find((s) => s.stage_id === stageId);
@@ -104,7 +106,7 @@ function PipelineInner() {
         <div>
           <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Pipeline</h1>
           <p className="text-muted text-sm" style={{ marginTop: "4px" }}>
-            {!ventas ? "Sin acceso a Ventas" : manager ? "Todas las oportunidades" : "Tus oportunidades"} · {formatUsd(openTotal)} en juego
+            {manager ? "Todas las oportunidades" : ventas ? "Tus oportunidades" : "Solo lectura"} · {formatUsd(openTotal)} en juego
           </p>
         </div>
         {ventas && (
@@ -139,8 +141,8 @@ function PipelineInner() {
             </>
           ) : (
             <>
-              <p style={{ fontWeight: 600 }}>Tu usuario no tiene oportunidades asignadas</p>
-              <p className="text-muted text-sm">Pídele a un administrador acceso a Ventas.</p>
+              <p style={{ fontWeight: 600 }}>Todavía no hay oportunidades</p>
+              <p className="text-muted text-sm">Tu acceso a Ventas es de solo lectura.</p>
             </>
           )}
         </div>

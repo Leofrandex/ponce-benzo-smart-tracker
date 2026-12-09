@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { canConfigure, canCreateStore } from "@/app/lib/roles";
+import { canEdit, isAdmin } from "@/app/lib/permissions";
 import { createStore } from "@/app/lib/mutations/stores";
 import type { TiendaInput } from "@/app/lib/types";
 import { StoreFormModal } from "@/app/components/clientes/StoreFormModal";
@@ -35,11 +35,11 @@ function TiendasInner() {
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const { profile } = useAuth();
+  const { perms } = useAuth();
   const [adding, setAdding] = useState(false);
   const qs = sp.toString();
   // Sin permiso la pestaña no existe y ?vista=carga cae en la vista normal.
-  const puedeCargar = canConfigure(profile?.role);
+  const puedeCargar = isAdmin(perms);
   const vista = puedeCargar && sp.get("vista") === "carga" ? "carga" : "lista";
   const setVista = (v: "lista" | "carga") => {
     const p = new URLSearchParams(qs);
@@ -137,7 +137,7 @@ function TiendasInner() {
             ? <Skeleton h={10} w={140} pill style={{ marginTop: 8 }} />
             : <p className="text-muted text-sm" style={{ marginTop: "4px" }}>{`${rows.length} de ${(stores ?? []).length} tiendas`}</p>}
         </div>
-        {canCreateStore(profile?.role) && (
+        {canEdit(perms, "cartera") && (
           <button type="button" onClick={() => setAdding(true)} className="btn-crear">
             <Plus size={14} /> Agregar sucursal
           </button>

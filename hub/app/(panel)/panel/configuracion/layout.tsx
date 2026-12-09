@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
-import { canConfigure } from "@/app/lib/roles";
+import { isAdmin } from "@/app/lib/permissions";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { PROPOSALS_CHANGED_EVENT } from "@/app/lib/storeProposals";
 import { countPendingProposals } from "@/app/lib/queries/storeProposals";
@@ -17,10 +17,10 @@ const TABS = [
 ];
 
 export default function ConfiguracionLayout({ children }: { children: React.ReactNode }) {
-  const { profile, loading } = useAuth();
+  const { perms, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const allowed = canConfigure(profile?.role);
+  const allowed = isAdmin(perms);
 
   // Solo cuenta si es admin: la consulta no corre mientras carga el perfil.
   const qPend = useSupabaseQuery(() => (allowed ? countPendingProposals() : Promise.resolve(0)), [allowed, pathname], "prop:count");

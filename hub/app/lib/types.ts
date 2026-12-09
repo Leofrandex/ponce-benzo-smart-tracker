@@ -1,6 +1,9 @@
 // App domain types
 
-import type { Role } from "./roles";
+import type { AccountType, Nivel } from "./permissions";
+
+// Rol viejo (fase 1): se mantiene sincronizado por la RPC, pero los permisos salen de account_type/perm_*.
+export type Role = "merchandiser" | "vendedor" | "admin" | "colaborador";
 
 export interface Store {
   store_id: string;
@@ -34,6 +37,11 @@ export interface User {
   active: boolean;
   created_at: string;
   supervisor_id: string | null;
+  account_type: AccountType;
+  perm_cartera: Nivel;
+  perm_ventas: Nivel;
+  perm_trade: Nivel;
+  can_report_adhoc: boolean;
 }
 
 export interface Route {
@@ -156,7 +164,7 @@ export interface SupervisorReport {
   anomaly_type: string[] | null;
   products_by_anomaly: Record<string, string[]>;
   supervisor_name: string | null;
-  /** El autor del reporte es supervisor (Jonathan) o admin. */
+  /** El autor del reporte es una cuenta de tipo administrador. */
   author_is_supervisor: boolean;
 }
 

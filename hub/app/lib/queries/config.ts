@@ -1,6 +1,9 @@
 import { getSupabaseBrowser } from "../supabase/client";
-import { roleLabel } from "../roles";
 import { fetchClients, type ClientRow } from "./clients";
+
+// Rol viejo (users.role) junto al nombre de quien no es vendedor en el selector.
+const ROLE_LABEL: Record<string, string> = { merchandiser: "Mercaderista", admin: "Administrador", colaborador: "Colaborador" };
+const roleLabel = (role: string) => ROLE_LABEL[role] ?? role;
 
 export type ConfigUser = { id: string; full_name: string; role: string; active: boolean };
 export type AssignmentRow = { client_id: string; user_id: string };

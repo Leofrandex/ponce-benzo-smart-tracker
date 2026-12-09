@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Plus } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { hasCrmRole, isCrmManager } from "@/app/lib/modules";
+import { canEdit, isAdmin } from "@/app/lib/permissions";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import {
   fetchClientContacts, fetchClientDeals, fetchClientOwners, fetchCrmClient,
@@ -39,9 +39,10 @@ function FichaInner() {
   const tab = parseFichaTab(sp.get("tab"));
   const setTab = (t: FichaTab) => router.replace(t === "sucursales" ? pathname : `${pathname}?tab=${t}`, { scroll: false });
 
-  const { profile, modules } = useAuth();
-  const ventas = hasCrmRole(modules);
-  const manager = isCrmManager(modules);
+  const { profile, perms } = useAuth();
+  const ventas = canEdit(perms, "ventas");
+  const cartera = canEdit(perms, "cartera");
+  const manager = isAdmin(perms);
   const hoy = iso(new Date());
 
   const { data: client, loading, error, refetch } = useSupabaseQuery(() => fetchCrmClient(clientId), [clientId], "crm:client");
@@ -147,7 +148,7 @@ function FichaInner() {
         <section className="card" style={{ padding: "16px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h2 className="section-title">Contactos</h2>
-            <button type="button" className="btn-crear" onClick={() => openContact(null)}><Plus size={14} /> Contacto</button>
+            {cartera && <button type="button" className="btn-crear" onClick={() => openContact(null)}><Plus size={14} /> Contacto</button>}
           </div>
           {contacts.error ? <SectionError what="los contactos" detail={contacts.error} compact onRetry={contacts.refetch} /> : (
             <div style={{ overflowX: "auto", marginTop: "8px" }}>
@@ -157,10 +158,12 @@ function FichaInner() {
                   {(contacts.data ?? []).map((c) => (
                     <tr key={c.contact_id}>
                       <td>
-                        <button type="button" onClick={() => openContact(c)}
-                          style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 600, color: "var(--text-primary)", fontFamily: "inherit" }}>
-                          {c.full_name}
-                        </button>
+                        {cartera ? (
+                          <button type="button" onClick={() => openContact(c)}
+                            style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 600, color: "var(--text-primary)", fontFamily: "inherit" }}>
+                            {c.full_name}
+                          </button>
+                        ) : <strong>{c.full_name}</strong>}
                       </td>
                       <td>{c.role_title ?? "—"}</td>
                       <td>{c.store_name ?? <span className="badge badge-accent">Sede</span>}</td>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { isCrmManager } from "@/app/lib/modules";
+import { canEdit as canEditArea, isAdmin } from "@/app/lib/permissions";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { fetchCrmUsers, fetchDeal, fetchDealHistory, fetchLostReasons, fetchStages } from "@/app/lib/crm/queries";
 import { moveDeal, updateDeal } from "@/app/lib/crm/mutations";
@@ -21,8 +21,8 @@ import { DetailSkeleton } from "@/app/components/ui/Skeleton";
 
 export default function DealPage() {
   const { dealId } = useParams<{ dealId: string }>();
-  const { profile, modules } = useAuth();
-  const manager = isCrmManager(modules);
+  const { profile, perms } = useAuth();
+  const manager = isAdmin(perms);
   const { data: deal, loading, error, refetch } = useSupabaseQuery(() => fetchDeal(dealId), [dealId], "deal");
   const { data: stages } = useSupabaseQuery(fetchStages, [], "crm:stages");
   const { data: reasons } = useSupabaseQuery(fetchLostReasons, [], "crm:lost");
@@ -46,7 +46,7 @@ export default function DealPage() {
   if (loading) return <DetailSkeleton back="Pipeline" />;
   if (!deal) return <div className="empty-state"><p>No encontramos esta oportunidad o no tienes acceso.</p><Link href="/panel/crm">Volver al pipeline</Link></div>;
 
-  const canEdit = manager || deal.owner_user_id === profile?.id;
+  const canEdit = manager || (canEditArea(perms, "ventas") && deal.owner_user_id === profile?.id);
   const stage = (stages ?? []).find((s) => s.stage_id === deal.stage_id);
 
   const after = async (p: Promise<{ error: string | null }>, ok: string) => {
