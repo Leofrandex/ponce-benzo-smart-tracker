@@ -158,7 +158,7 @@ alter table public.users add constraint users_permisos_coherentes_chk check (
 -- (role, is_supervisor, active, tracker_role, crm_role) y changed_by null.
 create table if not exists public.user_permission_log (
   log_id     uuid primary key default gen_random_uuid(),
-  user_id    uuid not null references public.users(id) on delete cascade,
+  user_id    uuid references public.users(id) on delete set null,  -- el log sobrevive al borrado
   changed_by uuid references public.users(id) on delete set null,
   before     jsonb,
   after      jsonb,
@@ -168,6 +168,8 @@ create index if not exists idx_user_permission_log_user
   on public.user_permission_log(user_id, changed_at desc);
 
 alter table public.user_permission_log enable row level security;
+revoke all on public.user_permission_log from anon, authenticated;
+grant select on public.user_permission_log to authenticated;
 
 -- Lo lee el admin; nadie escribe desde el cliente (solo la RPC, definer).
 drop policy if exists user_permission_log_admin_read on public.user_permission_log;

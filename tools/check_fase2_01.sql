@@ -47,17 +47,20 @@ select u.email, u.full_name, u.role, u.is_supervisor, u.active,
 from public.users u
 ) p
 order by p.account_type, p.perm_ventas, p.email;
--- Esperado (22 filas): 4 administradores, todo 'edicion' (solo
--- sebastian.castro@oitove.com con can_report_adhoc = true); 9 miembros, Cartera
--- y Trade 'edicion', Ventas 'edicion' salvo Diana Delgado, Jonathan Fernández y
--- Joseph Padilla ('ninguno'), todos con can_report_adhoc = false; 9 mercaderistas
--- todo 'ninguno' (colaborador@ponce-benzo.com con can_report_adhoc = true;
--- Milagros con active = false). Ninguna fila con account_type null.
+-- Esperado (22 filas, verificado en producción por el controlador):
+--   4 administradores, todo 'edicion' (solo sebastian.castro@oitove.com con
+--     can_report_adhoc = true);
+--   10 miembros, Cartera y Trade 'edicion', can_report_adhoc = false; 6 con
+--     Ventas 'edicion' y 4 con 'ninguno': Diana Delgado, Jonathan Fernández,
+--     Joseph Padilla y Milagros Fernández (role vendedor, active = false);
+--   8 mercaderistas todo 'ninguno' (7 merchandiser + colaborador@ponce-benzo.com
+--     con can_report_adhoc = true).
+--   Ninguna fila con account_type null.
 -- Columnas *_despues: los 4 administradores role/tracker/crm = admin (Jollalvis
--- y Sebastián ganan crm admin; Rosli pasa de gerencia a admin); los 9 miembros
--- role/tracker = vendedor, crm = vendedor salvo los 3 sin Ventas (null); los 9
--- mercaderistas role = merchandiser y sin módulos (el colaborador pierde su
--- fila tracker).
+-- y Sebastián ganan crm admin; Rosli pasa de gerencia a admin); los 10 miembros
+-- role/tracker = vendedor (también Milagros: la sincronía no mira active),
+-- crm = vendedor salvo los 4 sin Ventas (null); los 8 mercaderistas role =
+-- merchandiser y sin módulos (el colaborador pierde su fila tracker).
 
 -- ============================================================
 -- 1) ESTADO DESPUÉS DE LA MIGRACIÓN
@@ -66,29 +69,31 @@ order by p.account_type, p.perm_ventas, p.email;
 -- 1a) Conteos por tipo y sincronía §4.3.
 select
   (select count(*) from public.users where account_type = 'administrador') as administradores_debe_ser_4,
-  (select count(*) from public.users where account_type = 'miembro')       as miembros_debe_ser_9,
-  (select count(*) from public.users where account_type = 'mercaderista')  as mercaderistas_debe_ser_9,
-  (select count(*) from public.users where account_type = 'miembro' and perm_ventas = 'ninguno') as miembros_sin_ventas_debe_ser_3,
+  (select count(*) from public.users where account_type = 'miembro')       as miembros_debe_ser_10,
+  (select count(*) from public.users where account_type = 'mercaderista')  as mercaderistas_debe_ser_8,
+  (select count(*) from public.users where account_type = 'miembro' and perm_ventas = 'ninguno') as miembros_sin_ventas_debe_ser_4,
   (select count(*) from public.users where can_report_adhoc) as con_suelto_debe_ser_2,
   (select count(*) from public.users where role = 'colaborador') as colaboradores_debe_ser_0,
   (select count(*) from public.users where is_supervisor) as supervisores_debe_ser_0,
   (select count(*) from public.user_modules where module = 'crm' and role = 'gerencia') as gerencia_debe_ser_0,
   (select count(*) from public.users) - (select count(distinct user_id) from public.user_permission_log) as sin_log_debe_ser_0,
   (select count(*) from public.users where role = 'admin')        as role_admin_debe_ser_4,
-  (select count(*) from public.users where role = 'vendedor')     as role_vendedor_debe_ser_9,
-  (select count(*) from public.users where role = 'merchandiser') as role_merch_debe_ser_9,
+  (select count(*) from public.users where role = 'vendedor')     as role_vendedor_debe_ser_10,
+  (select count(*) from public.users where role = 'merchandiser') as role_merch_debe_ser_8,
   (select count(*) from public.user_modules where module = 'crm' and role = 'admin')        as crm_admin_debe_ser_4,
   (select count(*) from public.user_modules where module = 'crm' and role = 'vendedor')     as crm_vendedor_debe_ser_6,
   (select count(*) from public.user_modules where module = 'tracker' and role = 'admin')    as tracker_admin_debe_ser_4,
-  (select count(*) from public.user_modules where module = 'tracker' and role = 'vendedor') as tracker_vendedor_debe_ser_9,
+  (select count(*) from public.user_modules where module = 'tracker' and role = 'vendedor') as tracker_vendedor_debe_ser_10,
   (select count(*) from public.user_modules um join public.users u on u.id = um.user_id
      where u.account_type = 'mercaderista') as modulos_de_mercaderistas_debe_ser_0;
--- Esperado: 4, 9, 9, 3, 2, 0, 0, 0, 0, 4, 9, 9, 4, 6, 4, 9, 0. (§9: 4 admin →
--- administrador; 9 vendedores → miembro, 3 sin fila crm; 8 merchandiser +
+-- Esperado: 4, 10, 8, 4, 2, 0, 0, 0, 0, 4, 10, 8, 4, 6, 4, 10, 0. (§9 con los
+-- datos reales: 4 admin → administrador; 10 vendedores → miembro, 4 sin fila
+-- crm (Diana, Jonathan, Joseph y Milagros, inactiva); 7 merchandiser +
 -- colaborador → mercaderista; suelto = Sebastián (admin con is_supervisor) +
 -- colaborador. §4.3 completa: role sigue al tipo; crm admin = los 4
 -- administradores (Diego, Rosli ex gerencia, Jollalvis y Sebastián nuevos);
--- crm vendedor = los 6 miembros con Ventas; tracker = 4 admin + 9 vendedor;
+-- crm vendedor = los 6 miembros con Ventas; tracker = 4 admin + 10 vendedor
+-- (la sincronía no filtra por active: Milagros también tiene fila tracker);
 -- mercaderistas sin módulos.)
 
 -- 1b) Grants y políticas de users / user_modules.
@@ -99,11 +104,17 @@ select
   has_column_privilege('authenticated', 'public.users', 'full_name', 'UPDATE') as update_nombre_debe_ser_true,
   has_column_privilege('authenticated', 'public.users', 'role', 'UPDATE')      as update_role_debe_ser_false,
   has_column_privilege('authenticated', 'public.users', 'active', 'UPDATE')    as update_active_debe_ser_false,
+  has_column_privilege('authenticated', 'public.users', 'account_type', 'UPDATE')     as update_tipo_debe_ser_false,
+  has_column_privilege('authenticated', 'public.users', 'perm_cartera', 'UPDATE')     as update_cartera_debe_ser_false,
+  has_column_privilege('authenticated', 'public.users', 'perm_ventas', 'UPDATE')      as update_ventas_debe_ser_false,
+  has_column_privilege('authenticated', 'public.users', 'perm_trade', 'UPDATE')       as update_trade_debe_ser_false,
+  has_column_privilege('authenticated', 'public.users', 'can_report_adhoc', 'UPDATE') as update_suelto_debe_ser_false,
   (select count(*) from pg_policies where schemaname = 'public' and tablename = 'users'
      and policyname = 'users_own_profile') as own_profile_debe_ser_0,
   (select count(*) from pg_policies where schemaname = 'public' and tablename = 'user_modules'
      and cmd <> 'SELECT') as escritura_user_modules_debe_ser_0;
--- Esperado: false, false, false, true, false, false, 0, 0. (Paso 6 revoca
+-- Esperado: false, false, false, true, false, false, false ×5 (columnas nuevas:
+-- el grant de columna solo cubre full_name), 0, 0. (Paso 6 revoca
 -- insert/delete/truncate y deja el grant de columna full_name; paso 7 borra
 -- user_modules_admin_all, la única política de escritura de user_modules.)
 
@@ -275,10 +286,12 @@ select set_config('t.cli', (
 insert into public.client_assignments (user_id, client_id)
 values ((select id from public.users where email='jleon@ponce-benzo.com'), current_setting('t.cli')::uuid)
 on conflict do nothing;
-insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
-values ('Negocio de B', current_setting('t.cli')::uuid, current_setting('t.b')::uuid,
-        (select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1), 'linea_nueva');
-select set_config('t.deal', (select deal_id::text from public.deals where title = 'Negocio de B'), true);
+with ins as (
+  insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+  values ('Negocio de B', current_setting('t.cli')::uuid, current_setting('t.b')::uuid,
+          (select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1), 'linea_nueva')
+  returning deal_id
+) select set_config('t.deal', deal_id::text, true) from ins;
 insert into public.deal_activities (deal_id, type, body, author_user_id)
 values (current_setting('t.deal')::uuid, 'nota', 'Nota de B', current_setting('t.b')::uuid);
 
