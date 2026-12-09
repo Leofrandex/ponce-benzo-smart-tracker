@@ -574,3 +574,224 @@ rollback;
 -- Esperado: true, true, 0; luego 2, true, 2, 0. (Mueve solo closed_at is null;
 -- una nota "Reasignado de <jleon> a <Diego>" por negocio, autor Diego.
 -- Diego pasa fn_deals_before_write por role = 'admin'.)
+
+-- ============================================================
+-- 6) ETAPAS ARCHIVABLES (migración 01c, §7.1)
+--    Correr DESPUÉS de aplicar 2026-12-09-fase2-01c-pipeline.sql.
+--    Cada bloque arma su pipeline de prueba 'Fixture 01c' como postgres:
+--    abiertas A(1), B(2), C(3), Ganado(10), Perdido(11). Diego = dmori
+--    (administrador). jleon = vendedor.
+--    Bloques 6a–6e, 6k y 6l deben FALLAR con el código indicado.
+-- ============================================================
+
+-- 6a) Un vendedor archiva una etapa: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_archive_stage((select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1), null);
+rollback;
+-- Esperado: ERROR solo_admin.
+
+-- 6b) Un vendedor reordena: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='jleon@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_reorder_stages(array[(select stage_id from public.pipeline_stages where kind = 'open' order by position limit 1)]);
+rollback;
+-- Esperado: ERROR solo_admin.
+
+-- 6c) Archivar Ganado: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_archive_stage((select stage_id from public.pipeline_stages where kind = 'won' limit 1), null);
+rollback;
+-- Esperado: ERROR etapa_fija.
+
+-- 6d) Archivar Perdido: debe fallar.
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_archive_stage((select stage_id from public.pipeline_stages where kind = 'lost' limit 1), null);
+rollback;
+-- Esperado: ERROR etapa_fija.
+
+-- 6e) Archivar la última abierta: debe fallar.
+--     Fixture: pipeline con una sola etapa abierta.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_archive_stage((select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id)
+                                  where p.name = 'Fixture 01c' and s.name = 'A'), null);
+rollback;
+-- Esperado: ERROR ultima_etapa_abierta.
+
+-- 6f) Archivar una etapa con negocios y sin destino: debe fallar.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('B', 2, 'open'), ('C', 3, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Fixture 01c', (select client_id from public.clients where active order by client_id limit 1),
+        (select id from public.users where email='dmori@ponce-benzo.com'),
+        (select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'A'),
+        'linea_nueva');
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_archive_stage((select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id)
+                                  where p.name = 'Fixture 01c' and s.name = 'A'), null);
+rollback;
+-- Esperado: ERROR destino_requerido.
+
+-- 6g) Archivar A moviendo sus 2 negocios a B: historial y archived_at.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('B', 2, 'open'), ('C', 3, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+select set_config('t.a', (select s.stage_id::text from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'A'), true);
+select set_config('t.b', (select s.stage_id::text from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'B'), true);
+select set_config('t.diego', (select id::text from public.users where email='dmori@ponce-benzo.com'), true);
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+select 'Fixture 01c ' || g, (select client_id from public.clients where active order by client_id limit 1),
+       current_setting('t.diego')::uuid, current_setting('t.a')::uuid, 'linea_nueva'
+from generate_series(1, 2) g;
+select set_config('request.jwt.claims', json_build_object('sub',current_setting('t.diego'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_archive_stage(current_setting('t.a')::uuid, current_setting('t.b')::uuid) as movidos_debe_ser_2;
+reset role;
+select (select archived_at is not null from public.pipeline_stages where stage_id = current_setting('t.a')::uuid) as archivada_debe_ser_true,
+       (select count(*) from public.deals where title like 'Fixture 01c %' and stage_id = current_setting('t.b')::uuid) as en_b_debe_ser_2,
+       (select count(*) from public.deal_stage_history h join public.deals d on d.deal_id = h.deal_id
+         where d.title like 'Fixture 01c %' and h.from_stage_id = current_setting('t.a')::uuid
+           and h.to_stage_id = current_setting('t.b')::uuid
+           and h.changed_by = current_setting('t.diego')::uuid) as historial_a_b_debe_ser_2;
+rollback;
+-- Esperado: 2; luego true, 2, 2. (Una fila de deal_stage_history por negocio,
+-- changed_by = Diego porque el UPDATE de deals corre con auth.uid().)
+
+-- 6h) Insertar un negocio en una etapa archivada: debe fallar.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('B', 2, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+update public.pipeline_stages set archived_at = now()
+ where name = 'A' and pipeline_id = (select pipeline_id from public.pipelines where name = 'Fixture 01c');
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Fixture 01c', (select client_id from public.clients where active order by client_id limit 1),
+        (select id from public.users where email='dmori@ponce-benzo.com'),
+        (select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'A'),
+        'linea_nueva');
+rollback;
+-- Esperado: ERROR etapa_archivada.
+
+-- 6i) Mover un negocio existente a una etapa archivada: debe fallar.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('B', 2, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+insert into public.deals (title, client_id, owner_user_id, stage_id, deal_type)
+values ('Fixture 01c', (select client_id from public.clients where active order by client_id limit 1),
+        (select id from public.users where email='dmori@ponce-benzo.com'),
+        (select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'B'),
+        'linea_nueva');
+update public.pipeline_stages set archived_at = now()
+ where name = 'A' and pipeline_id = (select pipeline_id from public.pipelines where name = 'Fixture 01c');
+update public.deals
+   set stage_id = (select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'A')
+ where title = 'Fixture 01c';
+rollback;
+-- Esperado: ERROR etapa_archivada. (Un negocio que ya está en una etapa
+-- archivada y no cambia de etapa sí se puede editar: la rama solo mira
+-- inserts y cambios de stage_id.)
+
+-- 6j) Un nombre archivado se puede reusar; un nombre activo duplicado no.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('B', 2, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+update public.pipeline_stages set archived_at = now()
+ where name = 'A' and pipeline_id = (select pipeline_id from public.pipelines where name = 'Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select pipeline_id, 'A', 1, 'open' from public.pipelines where name = 'Fixture 01c';
+select count(*) as etapas_a_debe_ser_2,
+       count(*) filter (where archived_at is null) as activas_a_debe_ser_1
+from public.pipeline_stages s join public.pipelines p using (pipeline_id)
+where p.name = 'Fixture 01c' and s.name = 'A';
+rollback;
+-- Esperado: 2, 1. (uq_stage_name_active es parcial: where archived_at is null.)
+
+-- 6k) Nombre activo repetido: debe fallar.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('A', 2, 'open')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+rollback;
+-- Esperado: ERROR duplicate key value violates unique constraint
+-- "uq_stage_name_active".
+
+-- 6l) Reordenar con una lista que omite una etapa: debe fallar.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('B', 2, 'open'), ('C', 3, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_reorder_stages(array(
+  select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id)
+  where p.name = 'Fixture 01c' and s.name in ('A', 'B')));
+rollback;
+-- Esperado: ERROR orden_invalido (falta C: lista desactualizada).
+
+-- 6m) Reordenar con una etapa de más (Ganado en la lista): debe fallar.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('B', 2, 'open'), ('C', 3, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_reorder_stages(array(
+  select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id)
+  where p.name = 'Fixture 01c' and s.name in ('A', 'B', 'C', 'Ganado')));
+rollback;
+-- Esperado: ERROR orden_invalido (Ganado no es una etapa abierta).
+
+-- 6n) Reordenar con la lista exacta: C, A, B → 1, 2, 3; Ganado 4; Perdido 5.
+begin;
+insert into public.pipelines (name) values ('Fixture 01c');
+insert into public.pipeline_stages (pipeline_id, name, position, kind)
+select p.pipeline_id, s.name, s.position, s.kind
+from public.pipelines p, (values ('A', 1, 'open'), ('B', 2, 'open'), ('C', 3, 'open'), ('Ganado', 10, 'won'), ('Perdido', 11, 'lost')) as s(name, position, kind)
+where p.name = 'Fixture 01c';
+select set_config('request.jwt.claims', json_build_object('sub',(select id from public.users where email='dmori@ponce-benzo.com'),'role','authenticated')::text, true);
+set local role authenticated;
+select public.crm_reorder_stages(array[
+  (select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'C'),
+  (select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'A'),
+  (select s.stage_id from public.pipeline_stages s join public.pipelines p using (pipeline_id) where p.name = 'Fixture 01c' and s.name = 'B')]);
+reset role;
+select s.name, s.position
+from public.pipeline_stages s join public.pipelines p using (pipeline_id)
+where p.name = 'Fixture 01c' order by s.position;
+rollback;
+-- Esperado: C 1, A 2, B 3, Ganado 4, Perdido 5.
