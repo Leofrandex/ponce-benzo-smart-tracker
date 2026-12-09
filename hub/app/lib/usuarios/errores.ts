@@ -17,11 +17,19 @@ const TEXTOS: Record<string, string> = {
   destino_invalido: "Esa etapa de destino no es válida.",
   orden_invalido: "El pipeline cambió; se recargó el orden.",
   ban_fallo: "No se pudo bloquear o desbloquear el acceso. Intenta de nuevo.",
+  permisos_incoherentes: "El tipo de cuenta y las áreas no coinciden. Revisa la ficha.",
+  datos_invalidos: "Revisa los datos del formulario.",
 };
 
-// Acepta el código solo o un mensaje de Postgres/PostgREST que lo contenga como palabra completa.
+// Devuelve el código conocido que aparece como palabra completa en el mensaje
+// (código solo o mensaje de Postgres/PostgREST), o null si no hay ninguno.
+export function codigoDeError(msg: string): string | null {
+  const palabras = String(msg ?? "").match(/[A-Za-z0-9_]+/g) ?? [];
+  for (const p of palabras) if (Object.hasOwn(TEXTOS, p)) return p;
+  return null;
+}
+
 export function errorHumano(code: string): string {
-  const palabras = String(code ?? "").match(/[A-Za-z0-9_]+/g) ?? [];
-  for (const p of palabras) if (Object.hasOwn(TEXTOS, p)) return TEXTOS[p];
-  return GENERICO;
+  const c = codigoDeError(code);
+  return c ? TEXTOS[c] : GENERICO;
 }

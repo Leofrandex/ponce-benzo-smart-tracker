@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { errorHumano } from "./errores";
+import { errorHumano, codigoDeError } from "./errores";
+
+test("codigoDeError extrae el codigo conocido o null", () => {
+  assert.equal(codigoDeError("ultimo_admin"), "ultimo_admin");
+  assert.equal(codigoDeError("P0001: tiene_negocios_abiertos"), "tiene_negocios_abiertos");
+  assert.equal(codigoDeError('{"code":"P0001","message":"permisos_incoherentes"}'), "permisos_incoherentes");
+  assert.equal(codigoDeError("no_ultimo_admin_x"), null);
+  assert.equal(codigoDeError("relation public.x does not exist"), null);
+  assert.equal(codigoDeError(""), null);
+});
+
+test("textos nuevos de las rutas", () => {
+  assert.equal(errorHumano("permisos_incoherentes"), "El tipo de cuenta y las áreas no coinciden. Revisa la ficha.");
+  assert.equal(errorHumano("datos_invalidos"), "Revisa los datos del formulario.");
+});
 
 const GENERICO = "No se pudo guardar. Intenta de nuevo.";
 
