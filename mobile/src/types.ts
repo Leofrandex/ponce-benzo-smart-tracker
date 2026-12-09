@@ -26,11 +26,14 @@ export interface User {
   // La base solo admite estos cuatro valores (CHECK en users.role). 'supervisor'
   // no existe: la capacidad de supervisar la da is_supervisor. 'colaborador' es
   // la cuenta maestra compartida con la que la direccion registra recorridos.
-  role: 'merchandiser' | 'vendedor' | 'admin' | 'colaborador';
+  // Respaldo: la fuente de verdad pasa a account_type / can_report_adhoc.
+  role?: 'merchandiser' | 'vendedor' | 'admin' | 'colaborador';
   active: boolean;
   created_at: string;
   supervisor_id: string | null;
-  is_supervisor: boolean;
+  is_supervisor?: boolean;
+  account_type?: 'administrador' | 'miembro' | 'mercaderista';
+  can_report_adhoc?: boolean;
 }
 
 export interface Route {

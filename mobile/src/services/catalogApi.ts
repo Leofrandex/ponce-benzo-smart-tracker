@@ -11,10 +11,10 @@ export async function fetchProducts(): Promise<Product[]> {
 // Quien puede figurar como acompañante: supervisores y admins, menos uno mismo.
 export async function fetchSupervisors(currentUserId: string): Promise<SupervisorOption[]> {
   const { data, error } = await supabase
-    .from('users').select('id, full_name, role, is_supervisor').eq('active', true).order('full_name');
+    .from('users').select('*').eq('active', true).order('full_name');
   if (error) throw error;
   return (data ?? [])
-    .filter((u) => (u.is_supervisor || u.role === 'admin') && u.id !== currentUserId)
+    .filter((u) => (u.is_supervisor || u.role === 'admin' || u.account_type === 'administrador') && u.id !== currentUserId)
     .map((u) => ({ id: u.id, full_name: u.full_name }));
 }
 
