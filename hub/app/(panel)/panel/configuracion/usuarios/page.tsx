@@ -47,14 +47,17 @@ function UsuariosInner() {
 
   async function guardado(r: ResultadoGuardado) {
     setFicha(null);
-    await refetch();
+    // La clave primero: si el refetch falla, igual hay que mostrarla (la cuenta ya existe).
     if (r.password) {
       setClave({ nombre: r.nombre, password: r.password, rutaHref: r.tipo === "mercaderista" ? `/panel/mercaderistas/${r.userId}/ruta` : undefined });
     }
+    await refetch();
   }
 
-  if (error) return <div className="empty-state"><div className="empty-title">Error al cargar</div><div className="empty-desc">{error}</div></div>;
-  if (loading && !data) return <ConfigTableSkeleton label="Cargando usuarios…" />;
+  const dialogoClave = clave && <PasswordUnaVez nombre={clave.nombre} password={clave.password} rutaHref={clave.rutaHref} onClose={() => setClave(null)} />;
+
+  if (error) return <><div className="empty-state"><div className="empty-title">Error al cargar</div><div className="empty-desc">{error}</div></div>{dialogoClave}</>;
+  if (loading && !data) return <><ConfigTableSkeleton label="Cargando usuarios…" />{dialogoClave}</>;
 
   return (
     <>
@@ -87,7 +90,7 @@ function UsuariosInner() {
           onPassword={(nombre, password) => setClave({ nombre, password })}
         />
       )}
-      {clave && <PasswordUnaVez nombre={clave.nombre} password={clave.password} rutaHref={clave.rutaHref} onClose={() => setClave(null)} />}
+      {dialogoClave}
     </>
   );
 }

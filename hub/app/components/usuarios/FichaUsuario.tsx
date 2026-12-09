@@ -5,7 +5,7 @@ import Segmented from "@/app/components/ui/Segmented";
 import { Checkbox } from "@/app/components/ui/Checkbox";
 import { ACCOUNT_LABEL, type AccountType, type Nivel } from "@/app/lib/permissions";
 import { controles, hayCambios, normalizar, type FichaState } from "@/app/lib/usuarios/fichaRules";
-import { errorHumano } from "@/app/lib/usuarios/errores";
+import { codigoDeError, errorHumano } from "@/app/lib/usuarios/errores";
 import { validarAlta } from "@/app/lib/usuarios/validar";
 import type { UsuarioFila } from "@/app/lib/usuarios/filtros";
 import { fetchClientesDe, negociosAbiertosDe, type ClienteOpcion } from "@/app/lib/queries/usuarios";
@@ -51,6 +51,7 @@ export function FichaUsuario({ usuario, esYoMismo, clientes, usuarios, onClose, 
   const [confirmaCierre, setConfirmaCierre] = useState(false);
   const [confirmaPw, setConfirmaPw] = useState(false);
   const [abiertos, setAbiertos] = useState(0);
+  const [contando, setContando] = useState(false);
   // Lo último que tuvo como miembro, para no perderlo si cambia de tipo y se arrepiente.
   const memo = useRef<Pick<FichaState, "cartera" | "ventas" | "trade" | "client_ids">>({ cartera: "ninguno", ventas: "ninguno", trade: "ninguno", client_ids: [] });
   const panel = useRef<HTMLDivElement>(null);
@@ -92,13 +93,22 @@ export function FichaUsuario({ usuario, esYoMismo, clientes, usuarios, onClose, 
   const desactiva = !alta && !!orig && orig.active && !st.active;
   const requiereReasignar = pierdeVentas || desactiva;
 
+  // contando: Guardar queda bloqueado hasta saber cuántos negocios hay. seq descarta respuestas viejas.
+  // Si el conteo falla se deja guardar: la RPC es la guarda real y, si rechaza, se vuelve a contar.
+  const seq = useRef(0);
   const contar = useCallback(async () => {
     if (!usuario) return;
-    try { setAbiertos(await negociosAbiertosDe(usuario.id)); } catch { setAbiertos(0); }
+    const mi = ++seq.current;
+    setContando(true);
+    let n = 0;
+    try { n = await negociosAbiertosDe(usuario.id); } catch { n = 0; }
+    if (mi !== seq.current) return;
+    setAbiertos(n); setContando(false);
   }, [usuario]);
 
   useEffect(() => {
-    if (requiereReasignar) contar(); else setAbiertos(0);
+    if (requiereReasignar) contar();
+    else { seq.current++; setAbiertos(0); setContando(false); }
   }, [requiereReasignar, contar]);
 
   const candidatos: Candidato[] = useMemo(() => usuarios
@@ -106,14 +116,20 @@ export function FichaUsuario({ usuario, esYoMismo, clientes, usuarios, onClose, 
     .map((u) => ({ id: u.id, name: u.full_name })), [usuarios, usuario]);
 
   const bloqueaReasignar = requiereReasignar && abiertos > 0;
-  const puedeGuardar = !busy && sucio && !bloqueaReasignar && !sinAreas && (!alta || (!errAlta.full_name && !errAlta.email));
+  const puedeGuardar = !busy && !contando && sucio && !bloqueaReasignar && !sinAreas && (!alta || (!errAlta.full_name && !errAlta.email));
 
   function cerrar() {
     if (sucio && !confirmaCierre) { setConfirmaCierre(true); return; }
     onClose();
   }
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar(); };
+    // Escape cierra solo la capa de arriba; sobre el aviso de cambios nunca descarta.
+    const h = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (confirmaCierre) setConfirmaCierre(false);
+      else if (confirmaPw) setConfirmaPw(false);
+      else cerrar();
+    };
     document.addEventListener("keydown", h);
     return () => document.removeEventListener("keydown", h);
   });
@@ -144,7 +160,12 @@ export function FichaUsuario({ usuario, esYoMismo, clientes, usuarios, onClose, 
     }
     const r = await llamar(`/api/usuarios/${usuario!.id}`, "PATCH", cuerpo());
     setBusy(false);
-    if (!r.ok) { setError(errorHumano(String(r.json.error ?? ""))); return; }
+    if (!r.ok) {
+      const code = String(r.json.error ?? "");
+      setError(errorHumano(code));
+      if (codigoDeError(code) === "tiene_negocios_abiertos") contar();
+      return;
+    }
     await onGuardado({ nombre: usuario!.full_name, userId: usuario!.id, tipo: st.account_type });
   }
 

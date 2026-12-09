@@ -14,9 +14,10 @@ export function PasswordUnaVez({ nombre, password, rutaHref, onClose }: {
   const [copiada, setCopiada] = useState(false);
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", h);
-    return () => document.removeEventListener("keydown", h);
+    // Captura en window: este diálogo es la capa de arriba, la ficha no debe ver el Escape.
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener("keydown", h, true);
+    return () => window.removeEventListener("keydown", h, true);
   }, [onClose]);
 
   async function copiar() {
