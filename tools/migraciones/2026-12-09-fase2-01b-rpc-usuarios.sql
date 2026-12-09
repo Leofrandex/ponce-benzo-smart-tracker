@@ -125,6 +125,14 @@ begin
     raise exception 'solo_admin';
   end if;
 
+  -- Lock de los administradores activos ANTES que el del usuario: mismo orden
+  -- en toda llamada, así dos admins que se bajan mutuamente no se bloquean
+  -- en cruz (lo usa la guarda ultimo_admin).
+  -- ponytail: serializa toda llamada contra los admins activos; son pocos y la RPC es rara.
+  perform 1 from public.users
+   where account_type = 'administrador' and active
+   for update;
+
   select * into v_old from public.users where id = p_user_id for update;
   if not found then
     raise exception 'usuario_no_existe';
@@ -165,13 +173,9 @@ begin
   end if;
 
   -- Guarda defensiva: el sistema no queda sin administradores activos.
-  -- Bloquea las filas de los administradores activos para que dos llamadas
-  -- concurrentes no se bajen mutuamente.
+  -- Las filas de los administradores activos ya están bloqueadas (arriba).
   if v_old.account_type = 'administrador' and coalesce(v_old.active, false)
      and (p_account_type <> 'administrador' or not p_active) then
-    perform 1 from public.users
-     where account_type = 'administrador' and active
-     for update;
     if not exists (
       select 1 from public.users
       where account_type = 'administrador' and active and id <> p_user_id
@@ -205,6 +209,8 @@ begin
 
   -- Clientes asignados: reemplaza el conjunto (solo miembro, solo si no es null).
   if p_client_ids is not null and p_account_type = 'miembro' then
+    -- Sin nulos: con un null en el arreglo, `= any` da null y no borraría filas viejas.
+    p_client_ids := array_remove(p_client_ids, null);
     delete from public.client_assignments ca
     where ca.user_id = p_user_id
       and not (ca.client_id = any (p_client_ids));
