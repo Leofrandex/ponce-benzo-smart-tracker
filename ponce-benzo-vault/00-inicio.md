@@ -5,7 +5,7 @@ tags:
   - home
   - moc
   - ponce-benzo
-updated: 2026-11-12
+updated: 2026-11-19
 ---
 
 # Ponce & Benzo (Ponzivenzo Smart Tracker) — Inicio
@@ -16,7 +16,14 @@ updated: 2026-11-12
 ## Qué es
 App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (check-in con foto y GPS, modo offline) y un **hub** web de supervisión (dashboard, tareas, mapa, clientes; en `https://ponce-benzo.oitove.com` desde el 11-nov) que ahora suma un **pipeline de ventas (CRM)**. Stack: hub en Next.js (`hub/`), app móvil en Expo (`mobile/`), Supabase con PostGIS. Detalle: [[resumen/Resumen General|Resumen General]].
 
-## Último estado (2026-11-12, rama `feat/crm-fase1`)
+## Último estado (2026-12-09, rama `feat/crm-fase1`)
+- CRM Fase 2 construida y revisada, **sin aplicar ni publicar**: usuarios y permisos por área, editor del pipeline, cambiar contraseña y pestaña Hoy. Ver [[decisiones/ADR-020-Permisos-Por-Area|ADR-020]] y [[logs/Log-2026-12-09|Log 2026-12-09]].
+- Salida en orden obligatorio (ver [[pendientes/Pendientes|Pendientes]]): OTA instalada → migraciones 01a/01b/01c → clave en Vercel → hub.
+
+## Estado 2026-11-17
+- Editor de rutas: también edita la semana en curso (lun–jue, cambios desde mañana). En `master` (`6c9df97`) y en producción. Ver [[logs/Log-2026-11-17|Log 2026-11-17]] y [[decisiones/ADR-019-Editor-Semana-A-Semana|ADR-019]].
+
+## Estado 2026-11-12 (rama `feat/crm-fase1`)
 - CRM unido con `master`: lista nueva de clientes, más carga masiva y formularios de `master`. 259/259 pruebas, sin publicar todavía. Ver [[logs/Log-2026-11-12-crm-merge|Log 2026-11-12 (CRM)]].
 - Migraciones del CRM ya aplicadas en producción. Faltan las menciones con @ (tareas 8–12 del plan del 11-oct).
 - Ramas vivas: `feat/crm-fase1`, `feat/sucursales-nuevas`, `feat/rutas-semana-a-semana` (con cambios sin commitear) y `hub-only` (vieja, por decidir).
