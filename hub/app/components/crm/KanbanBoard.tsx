@@ -76,8 +76,10 @@ function Column({ col, readOnly, children }: { col: StageColumn; readOnly: boole
 
 // Arrastre con dnd-kit: ratón, dedo (mantener 200 ms) y teclado. En el celular se usa la vista lista.
 // readOnly (Ventas en Lectura): las tarjetas son solo enlaces, sin arrastre.
-export function KanbanBoard({ columns, onMove, readOnly = false }: {
+// editable(deal): solo las tarjetas que devuelven true se arrastran (dueno o administrador).
+export function KanbanBoard({ columns, onMove, readOnly = false, editable }: {
   columns: StageColumn[]; onMove: (dealId: string, stageId: string) => void; readOnly?: boolean;
+  editable?: (deal: DealRow) => boolean;
 }) {
   const reduced = usePrefersReducedMotion();
   const sensors = useSensors(
@@ -140,7 +142,7 @@ export function KanbanBoard({ columns, onMove, readOnly = false }: {
       <div style={{ display: "flex", gap: "12px", overflowX: "auto", paddingBottom: "8px", minHeight: "60vh" }}>
         {columns.map((col) => (
           <Column key={col.stage.stage_id} col={col} readOnly={readOnly}>
-            {col.deals.map((d) => readOnly
+            {col.deals.map((d) => readOnly || (editable && !editable(d))
               ? <DealCard key={d.deal_id} deal={d} />
               : <DraggableCard key={d.deal_id} deal={d} landed={landed === d.deal_id} />)}
           </Column>

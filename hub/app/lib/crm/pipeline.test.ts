@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   closeRequirement, dbErrorMessage, EMPTY_DEAL_FILTERS, filterDeals, formatUsd,
-  dealsQueCierran, groupDealsByStage, parseDealParams, serializeDealParams,
+  canEditDeal, dealsQueCierran, groupDealsByStage, parseDealParams, serializeDealParams,
 } from "./pipeline";
 import type { DealRow, Stage } from "./types";
 
@@ -86,4 +86,15 @@ test("dealsQueCierran: propias, abiertas, con cierre entre hoy y hoy+días, en o
     d("manana", "yo", "2026-10-11"),
   ];
   assert.deepEqual(dealsQueCierran(deals, "yo", "2026-10-10", 7).map((x) => x.deal_id), ["hoy", "manana", "limite"]);
+});
+
+test("canEditDeal: dueno con Ventas en edicion, admin si; otro miembro o Ventas en lectura no", () => {
+  const perms = (type: "administrador" | "miembro", ventas: "edicion" | "lectura") =>
+    ({ type, cartera: "ninguno", ventas, trade: "ninguno", reporteSuelto: false }) as const;
+  const deal = { owner_user_id: "u1" };
+  assert.equal(canEditDeal(perms("miembro", "edicion"), "u1", deal), true);
+  assert.equal(canEditDeal(perms("miembro", "edicion"), "u2", deal), false);
+  assert.equal(canEditDeal(perms("administrador", "edicion"), "u2", deal), true);
+  assert.equal(canEditDeal(perms("miembro", "lectura"), "u1", deal), false);
+  assert.equal(canEditDeal(perms("miembro", "edicion"), undefined, deal), false);
 });

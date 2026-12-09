@@ -39,7 +39,9 @@ export function CambiarPassword({ onClose }: { onClose: () => void }) {
     if (err) {
       setError(/different from the old password/i.test(err.message)
         ? "La contraseña nueva tiene que ser distinta de la actual."
-        : errorHumano(err.message));
+        : /weak|password should contain|at least/i.test(err.message)
+          ? "La contraseña es muy débil. Usa al menos 8 caracteres con letras y números."
+          : errorHumano(err.message));
       return;
     }
     setA(""); setB("");

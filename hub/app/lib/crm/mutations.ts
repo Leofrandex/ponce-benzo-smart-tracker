@@ -7,6 +7,10 @@ import type { ActivityType, ContactRole, DealType } from "./types";
 type Result = { error: string | null };
 const done = (error: { message: string } | null): Result => ({ error: error ? dbErrorMessage(error.message) : null });
 
+// RLS no falla un UPDATE sin permiso: lo deja en 0 filas. Sin fila devuelta, no se guardo nada.
+const updated = (data: unknown[] | null, error: { message: string } | null): Result =>
+  error ? done(error) : { error: data && data.length > 0 ? null : errorHumano("sin_permiso") };
+
 export interface NewDealValue {
   title: string; client_id: string; owner_user_id: string; stage_id: string;
   amount: number; expected_close_date: string | null; deal_type: DealType;
@@ -20,8 +24,8 @@ export async function createDeal(v: NewDealValue): Promise<{ error: string | nul
 }
 
 export async function moveDeal(dealId: string, stageId: string, extra: { won_note?: string; lost_reason_id?: string } = {}): Promise<Result> {
-  const { error } = await getSupabaseBrowser().from("deals").update({ stage_id: stageId, ...extra }).eq("deal_id", dealId);
-  return done(error);
+  const { data, error } = await getSupabaseBrowser().from("deals").update({ stage_id: stageId, ...extra }).eq("deal_id", dealId).select("deal_id");
+  return updated(data, error);
 }
 
 export interface DealPatch {
@@ -30,8 +34,8 @@ export interface DealPatch {
 }
 
 export async function updateDeal(dealId: string, patch: DealPatch): Promise<Result> {
-  const { error } = await getSupabaseBrowser().from("deals").update(patch).eq("deal_id", dealId);
-  return done(error);
+  const { data, error } = await getSupabaseBrowser().from("deals").update(patch).eq("deal_id", dealId).select("deal_id");
+  return updated(data, error);
 }
 
 export async function setDealContact(dealId: string, contactId: string, role: ContactRole): Promise<Result> {

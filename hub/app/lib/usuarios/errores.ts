@@ -10,6 +10,8 @@ const TEXTOS: Record<string, string> = {
   usuario_no_existe: "Ese usuario ya no existe.",
   destino_sin_ventas: "Elige a alguien con Ventas en Edición o un administrador.",
   dueno_sin_cliente: "La persona elegida no tiene asignado el cliente de alguno de esos negocios.",
+  sin_permiso: "No tienes permiso para modificar este negocio.",
+  etapa_no_existe: "Esa etapa ya no existe; se recargó el pipeline.",
   etapa_archivada: "Esa etapa está archivada.",
   etapa_fija: "Ganado y Perdido no se pueden archivar.",
   ultima_etapa_abierta: "Tiene que quedar al menos una etapa abierta.",

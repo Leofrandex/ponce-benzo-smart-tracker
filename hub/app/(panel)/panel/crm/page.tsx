@@ -8,7 +8,7 @@ import { canEdit, isAdmin } from "@/app/lib/permissions";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { fetchCrmClients, fetchCrmUsers, fetchDeals, fetchLostReasons, fetchStages } from "@/app/lib/crm/queries";
 import { moveDeal } from "@/app/lib/crm/mutations";
-import { closeRequirement, filterDeals, formatUsd, groupDealsByStage, parseDealParams, serializeDealParams, type DealFilters } from "@/app/lib/crm/pipeline";
+import { canEditDeal, closeRequirement, filterDeals, formatUsd, groupDealsByStage, parseDealParams, serializeDealParams, type DealFilters } from "@/app/lib/crm/pipeline";
 import { DEAL_TYPES, DEAL_TYPE_LABEL } from "@/app/lib/crm/types";
 import { KanbanBoard } from "@/app/components/crm/KanbanBoard";
 import { DealList } from "@/app/components/crm/DealList";
@@ -87,7 +87,7 @@ function PipelineInner() {
   function onMove(dealId: string, stageId: string) {
     if (!ventas) return;
     const current = (deals ?? []).find((d) => d.deal_id === dealId);
-    if (!current || (moved[dealId] ?? current.stage_id) === stageId) return;
+    if (!current || !canEditDeal(perms, profile?.id, current) || (moved[dealId] ?? current.stage_id) === stageId) return;
     const stage = (stages ?? []).find((s) => s.stage_id === stageId);
     if (!stage) return;
     const req = closeRequirement(stage.kind);
@@ -106,7 +106,7 @@ function PipelineInner() {
         <div>
           <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Pipeline</h1>
           <p className="text-muted text-sm" style={{ marginTop: "4px" }}>
-            {manager ? "Todas las oportunidades" : ventas ? "Tus oportunidades" : "Solo lectura"} · {formatUsd(openTotal)} en juego
+            {manager ? "Todas las oportunidades" : ventas ? "Oportunidades de tus clientes" : "Solo lectura"} · {formatUsd(openTotal)} en juego
           </p>
         </div>
         {ventas && (
@@ -146,7 +146,8 @@ function PipelineInner() {
             </>
           )}
         </div>
-      ) : view === "kanban" ? <KanbanBoard columns={columns} onMove={onMove} readOnly={!ventas} /> : <DealList columns={columns} />}
+      ) : view === "kanban" ? <KanbanBoard columns={columns} onMove={onMove} readOnly={!ventas}
+        editable={(d) => canEditDeal(perms, profile?.id, d)} /> : <DealList columns={columns} />}
 
       <CloseDealModal open={!!closing} kind={closing?.kind ?? "won"} reasons={reasons ?? []}
         onCancel={() => setClosing(null)}

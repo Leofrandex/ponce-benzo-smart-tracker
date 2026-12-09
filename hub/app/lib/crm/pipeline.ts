@@ -1,4 +1,5 @@
 import { normalizeText } from "../queries/taskFilters";
+import { canEdit, isAdmin, type Perms } from "../permissions";
 import { DEAL_TYPES, type DealRow, type DealType, type Stage, type StageKind } from "./types";
 
 export interface StageColumn { stage: Stage; deals: DealRow[]; total: number }
@@ -86,4 +87,11 @@ const DB_ERRORS: [string, string][] = [
 
 export function dbErrorMessage(msg: string): string {
   return DB_ERRORS.find(([code]) => msg.includes(code))?.[1] ?? msg;
+}
+
+// Quien puede mover o editar un negocio: administrador, o el dueno si tiene Ventas en Edicion.
+// (deals_update en la base lo exige igual; deals_read deja ver los de otros.)
+export function canEditDeal(perms: Perms, userId: string | null | undefined, deal: { owner_user_id: string }): boolean {
+  if (!canEdit(perms, "ventas")) return false;
+  return isAdmin(perms) || (!!userId && deal.owner_user_id === userId);
 }

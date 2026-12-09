@@ -72,3 +72,40 @@ test("canOpenPath: Inicio siempre; Configuración solo admin", () => {
   assert.equal(canOpenPath(miembro, "/panel/configuracion"), false);
   assert.equal(canOpenPath(permsFromProfile(fila({ account_type: "administrador" })), "/panel/configuracion"), true);
 });
+
+// Base sin migrar: account_type indefinido (columna ausente) -> respaldo por rol viejo.
+const sinMigrar = (role: "admin" | "vendedor" | "merchandiser" | "colaborador", active = true) =>
+  ({ role, active, perm_cartera: "ninguno", perm_ventas: "ninguno", perm_trade: "ninguno", can_report_adhoc: false }) as unknown as Parameters<typeof permsFromProfile>[0];
+
+test("sin migrar: role admin -> administrador con edicion en todo", () => {
+  const p = permsFromProfile(sinMigrar("admin"));
+  assert.equal(isAdmin(p), true);
+  for (const a of AREAS) assert.equal(canEdit(p, a), true, a);
+});
+
+test("sin migrar: role vendedor -> miembro con edicion en las 3 areas", () => {
+  const p = permsFromProfile(sinMigrar("vendedor"));
+  assert.equal(p.type, "miembro");
+  for (const a of AREAS) assert.equal(canEdit(p, a), true, a);
+  assert.equal(isAdmin(p), false);
+});
+
+test("sin migrar: merchandiser y colaborador -> mercaderista sin areas", () => {
+  for (const r of ["merchandiser", "colaborador"] as const) {
+    const p = permsFromProfile(sinMigrar(r));
+    assert.equal(p.type, "mercaderista", r);
+    for (const a of AREAS) assert.equal(canView(p, a), false, r + a);
+  }
+});
+
+test("sin migrar pero inactivo: sin acceso", () => {
+  const p = permsFromProfile(sinMigrar("admin", false));
+  assert.equal(p.type, null);
+  for (const a of AREAS) assert.equal(canView(p, a), false);
+});
+
+test("account_type null (migrado, sin tipo): no usa el rol viejo", () => {
+  const p = permsFromProfile({ ...fila(), account_type: null, role: "admin" });
+  assert.equal(p.type, null);
+  for (const a of AREAS) assert.equal(canView(p, a), false);
+});
