@@ -581,7 +581,7 @@ rollback;
 --    Cada bloque arma su pipeline de prueba 'Fixture 01c' como postgres:
 --    abiertas A(1), B(2), C(3), Ganado(10), Perdido(11). Diego = dmori
 --    (administrador). jleon = vendedor.
---    Bloques 6a–6e, 6k y 6l deben FALLAR con el código indicado.
+--    Bloques 6a–6f, 6h, 6i, 6k, 6l y 6m deben FALLAR con el código indicado.
 -- ============================================================
 
 -- 6a) Un vendedor archiva una etapa: debe fallar.
