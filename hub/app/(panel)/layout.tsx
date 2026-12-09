@@ -10,6 +10,7 @@ import {
   SquareKanban, PanelLeftClose, PanelLeftOpen, type LucideIcon,
 } from "lucide-react";
 import PageTransition from "@/app/components/PageTransition";
+import CuentaDeCampo from "@/app/components/CuentaDeCampo";
 import { useAuth } from "@/app/lib/auth-context";
 import { ACCOUNT_LABEL, canOpenPath, isAdmin } from "@/app/lib/permissions";
 import { CONFIG_ITEM, bottomNav, initials, isActive, visibleNavGroups, type NavIcon, type NavItem } from "@/app/lib/nav";
@@ -126,18 +127,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const dateStr = new Date().toLocaleDateString("es-VE", { weekday: "short", day: "numeric", month: "short" });
 
   // El mercaderista trabaja desde la app: el hub no le muestra el panel.
-  if (perms.type === "mercaderista") {
-    return (
-      <main style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-        gap: "16px", padding: "24px", textAlign: "center", background: "var(--bg-base)" }}>
-        <Image src="/pb_logo.png" alt="Ponce & Benzo" width={120} height={60} style={{ objectFit: "contain" }} />
-        <p style={{ fontSize: "var(--text-lg)", fontWeight: 600, maxWidth: "360px" }}>Tu cuenta es para la app de campo. Ábrela en tu teléfono.</p>
-        <button type="button" className="btn btn-primary" onClick={handleLogout}>
-          <LogOut size={16} aria-hidden="true" /> Cerrar sesión
-        </button>
-      </main>
-    );
-  }
+  if (perms.type === "mercaderista") return <CuentaDeCampo onLogout={handleLogout} />;
 
   return (
     <div className="app-shell">

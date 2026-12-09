@@ -60,7 +60,7 @@ function DraggableCard({ deal, landed }: { deal: DealRow; landed: boolean }) {
   );
 }
 
-function Column({ col, children }: { col: StageColumn; children: React.ReactNode }) {
+function Column({ col, readOnly, children }: { col: StageColumn; readOnly: boolean; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.stage.stage_id });
   return (
     <section ref={setNodeRef} aria-label={col.stage.name} className={`crm-col crm-col-${col.stage.kind}${isOver ? " is-over" : ""}`}>
@@ -69,13 +69,16 @@ function Column({ col, children }: { col: StageColumn; children: React.ReactNode
         <span style={{ fontSize: "var(--text-xs)", fontVariantNumeric: "tabular-nums" }}>{formatUsd(col.total)}</span>
       </header>
       {children}
-      {col.deals.length === 0 && <p className="text-muted" style={{ fontSize: "var(--text-xs)", textAlign: "center", padding: "12px 0" }}>Arrastra aquí</p>}
+      {col.deals.length === 0 && <p className="text-muted" style={{ fontSize: "var(--text-xs)", textAlign: "center", padding: "12px 0" }}>{readOnly ? "Sin oportunidades" : "Arrastra aquí"}</p>}
     </section>
   );
 }
 
 // Arrastre con dnd-kit: ratón, dedo (mantener 200 ms) y teclado. En el celular se usa la vista lista.
-export function KanbanBoard({ columns, onMove }: { columns: StageColumn[]; onMove: (dealId: string, stageId: string) => void }) {
+// readOnly (Ventas en Lectura): las tarjetas son solo enlaces, sin arrastre.
+export function KanbanBoard({ columns, onMove, readOnly = false }: {
+  columns: StageColumn[]; onMove: (dealId: string, stageId: string) => void; readOnly?: boolean;
+}) {
   const reduced = usePrefersReducedMotion();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),  // un clic sigue abriendo la ficha
@@ -136,8 +139,10 @@ export function KanbanBoard({ columns, onMove }: { columns: StageColumn[]; onMov
       }}>
       <div style={{ display: "flex", gap: "12px", overflowX: "auto", paddingBottom: "8px", minHeight: "60vh" }}>
         {columns.map((col) => (
-          <Column key={col.stage.stage_id} col={col}>
-            {col.deals.map((d) => <DraggableCard key={d.deal_id} deal={d} landed={landed === d.deal_id} />)}
+          <Column key={col.stage.stage_id} col={col} readOnly={readOnly}>
+            {col.deals.map((d) => readOnly
+              ? <DealCard key={d.deal_id} deal={d} />
+              : <DraggableCard key={d.deal_id} deal={d} landed={landed === d.deal_id} />)}
           </Column>
         ))}
       </div>

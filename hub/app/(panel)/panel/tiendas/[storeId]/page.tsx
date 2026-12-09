@@ -159,6 +159,7 @@ export default function ClienteDetailPage() {
             onCreate={onContactCreate}
             onUpdate={onContactUpdate}
             onDelete={onContactDelete}
+            readOnly={!editaCartera}
           />
           <LongTermPlaceholders />
         </div>
@@ -223,6 +224,7 @@ export default function ClienteDetailPage() {
             onRetry={refetchEngagements}
             onCreate={onEngagementCreate}
             onToggle={onEngagementToggle}
+            readOnly={!editaCartera}
           />
         </div>
       </div>

@@ -12,6 +12,8 @@ import {
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { fetchFullTasks, type FullTaskRow } from "@/app/lib/queries/tasks";
 import { resolveTask } from "@/app/lib/mutations/tasks";
+import { useAuth } from "@/app/lib/auth-context";
+import { canEdit } from "@/app/lib/permissions";
 import { GeoFilters } from "@/app/components/geo/GeoFilters";
 import { fetchTaskAssignees } from "@/app/lib/queries/assignments";
 import {
@@ -100,6 +102,9 @@ function TareasPageInner() {
       hasScrolledRef.current = true;
     }
   }, [expandedId, linkedId, filtered]);
+
+  const { perms } = useAuth();
+  const editaTrade = canEdit(perms, "trade");
 
   const handleResolve = async (taskId: string, nota: string) => {
     const { error: e } = await resolveTask(taskId, nota);
@@ -306,6 +311,7 @@ function TareasPageInner() {
                       task={task}
                       onResolve={(nota) => handleResolve(task.task_id, nota)}
                       onSaved={refetch}
+                      readOnly={!editaTrade}
                     />
                   </div>
                 )}

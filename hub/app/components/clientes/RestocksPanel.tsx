@@ -12,7 +12,8 @@ export function RestocksPanel({ rows, loading, canRegister, currentUserId, isAdm
   currentUserId: string | null; isAdmin: boolean;
   onRegister: () => void; onDelete: (r: RestockRow) => void;
 }) {
-  const puedeBorrar = (r: RestockRow) => r.source === "panel" && (isAdmin || r.created_by === currentUserId);
+  // Borrar también exige editar Cartera (en Lectura no se borra ni lo propio).
+  const puedeBorrar = (r: RestockRow) => canRegister && r.source === "panel" && (isAdmin || r.created_by === currentUserId);
 
   return (
     <div className="card" style={{ padding: 0, overflow: "hidden" }}>

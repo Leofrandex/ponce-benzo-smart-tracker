@@ -146,7 +146,7 @@ function PipelineInner() {
             </>
           )}
         </div>
-      ) : view === "kanban" ? <KanbanBoard columns={columns} onMove={onMove} /> : <DealList columns={columns} />}
+      ) : view === "kanban" ? <KanbanBoard columns={columns} onMove={onMove} readOnly={!ventas} /> : <DealList columns={columns} />}
 
       <CloseDealModal open={!!closing} kind={closing?.kind ?? "won"} reasons={reasons ?? []}
         onCancel={() => setClosing(null)}

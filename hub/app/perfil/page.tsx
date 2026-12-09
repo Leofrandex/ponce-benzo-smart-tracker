@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { User, LogOut, Info, Smartphone, Wifi, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { ACCOUNT_LABEL } from "@/app/lib/permissions";
+import CuentaDeCampo from "@/app/components/CuentaDeCampo";
 
 export default function PerfilPage() {
   const router = useRouter();
@@ -21,6 +22,8 @@ export default function PerfilPage() {
     { Icon: Smartphone, label: "Modo",               value: "PWA Progressive Web App" },
     { Icon: Wifi,       label: "Sincronización",     value: "Offline-first habilitado" },
   ];
+
+  if (perms.type === "mercaderista") return <CuentaDeCampo onLogout={handleLogout} />;
 
   return (
     <div style={{ minHeight: "100dvh", background: "var(--bg-base)", display: "flex", flexDirection: "column" }}>

@@ -15,9 +15,11 @@ interface ContactListProps {
   onCreate: (value: ContactFormValue) => Promise<{ error?: string }>;
   onUpdate: (contactId: string, value: ContactFormValue) => Promise<{ error?: string }>;
   onDelete: (contactId: string) => Promise<{ error?: string }>;
+  /** Cartera en Lectura: sin agregar, editar ni borrar. */
+  readOnly?: boolean;
 }
 
-export function ContactList({ storeId: _storeId, contacts, error, onRetry, onCreate, onUpdate, onDelete }: ContactListProps) {
+export function ContactList({ storeId: _storeId, contacts, error, onRetry, onCreate, onUpdate, onDelete, readOnly = false }: ContactListProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);
   const items = contacts ?? []; // controlado por el padre
@@ -37,9 +39,11 @@ export function ContactList({ storeId: _storeId, contacts, error, onRetry, onCre
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
         <div className="section-title">Contactos{contacts ? ` (${items.length})` : ""}</div>
-        <button type="button" onClick={openCreate} className="filter-chip" style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-          <Plus size={12} /> Agregar
-        </button>
+        {!readOnly && (
+          <button type="button" onClick={openCreate} className="filter-chip" style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            <Plus size={12} /> Agregar
+          </button>
+        )}
       </div>
       {error ? (
         <div className="card" style={{ padding: "4px 14px" }}>
@@ -67,7 +71,7 @@ export function ContactList({ storeId: _storeId, contacts, error, onRetry, onCre
                   </div>
                   <div style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>{c.role_title ?? "—"}</div>
                 </div>
-                <button
+                {!readOnly && <button
                   type="button"
                   onClick={() => openEdit(c)}
                   aria-label={`Editar ${c.full_name}`}
@@ -79,7 +83,7 @@ export function ContactList({ storeId: _storeId, contacts, error, onRetry, onCre
                   }}
                 >
                   <Pencil size={12} />
-                </button>
+                </button>}
               </div>
               <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", fontSize: "var(--text-xs)" }}>
                 {c.phone && <a href={`tel:${c.phone}`} style={{ display: "flex", alignItems: "center", gap: "4px", color: "var(--accent)", textDecoration: "none" }}><Phone size={12} /> {c.phone}</a>}
