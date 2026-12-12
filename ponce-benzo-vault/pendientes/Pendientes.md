@@ -19,8 +19,8 @@ Código listo en `feat/crm-fase1` (`3e51b7f..803f3d9`), sin aplicar ni publicar.
 - [x] OTA publicada el 2026-12-12 (update `01a26b6d-9e2a-70db-b470-aad10366ba0e`, runtime 1.4.0). Se verifica con `sessions.ota_update_id`, porque `app_version` no cambia con una OTA.
 - [ ] Confirmar que la cuenta de prueba de Sebastián abre una jornada con el update nuevo (hay que abrir la app dos veces: una para descargar y otra para aplicar).
 - [ ] **Colaborador:** su teléfono tiene el APK 1.3.1 (última jornada el 26-oct), así que la OTA no le llega. Antes de 01a, o se le instala el APK 1.4.x o se acepta que pierde el reporte suelto hasta instalarlo.
-- [ ] Comparar `fn_clientes_resumen` y `fn_deals_before_write` de producción contra el repo.
-- [ ] Aplicar `2026-12-09-fase2-01a/01b/01c` y correr `tools/check_fase2_01.sql`.
+- [x] `fn_clientes_resumen` y `fn_deals_before_write` de producción coinciden con el repo (2026-12-12).
+- [x] 01a, 01b y 01c aplicadas en producción el 2026-12-12. Los chequeos 1a/1b dan exacto (4/10/8, grants y políticas). Prueba de comportamiento con rollback, todo OK: Diego admin, Diana sin negocios, colaborador con suelto, jleon ve el negocio ajeno de su cliente pero no lo edita, sin autoascenso y la RPC responde `solo_admin`. El colaborador sigue con APK 1.3.1 y pierde el suelto hasta instalar el APK nuevo (Sebastián lo aceptó).
 - [ ] Cargar `SUPABASE_SERVICE_ROLE_KEY` en Vercel.
 - [ ] Merge a `master`, push al espejo y smoke: alta de usuario, ficha, pipeline, cambiar contraseña y app Hoy en el teléfono. En el teléfono, revisar si queda doble margen arriba bajo el header.
 - [ ] Fase 2 (RLS por área), unos días después: revocar UPDATE de `pipeline_stages.archived_at`, pasar los filtros `role === 'vendedor'` a `account_type` y retirar `role`, `user_modules` e `is_supervisor`.
