@@ -14,9 +14,11 @@ interface EngagementsPanelProps {
   onRetry?: () => void;
   onCreate: (type: ComposerType, body: string) => Promise<{ error?: string }>;
   onToggle: (engagement: ContactEngagement) => Promise<{ error?: string }>;
+  /** Cartera en Lectura: sin composer y sin marcar to-dos. */
+  readOnly?: boolean;
 }
 
-export function EngagementsPanel({ engagements, error, onRetry, onCreate, onToggle }: EngagementsPanelProps) {
+export function EngagementsPanel({ engagements, error, onRetry, onCreate, onToggle, readOnly = false }: EngagementsPanelProps) {
   const [composerType, setComposerType] = useState<ComposerType>("note");
   const [body, setBody] = useState("");
   const [saving, setSaving] = useState(false);
@@ -51,18 +53,19 @@ export function EngagementsPanel({ engagements, error, onRetry, onCreate, onTogg
           ) : engagements === null ? (
             <SkeletonList rows={4} />
           ) : items.length === 0 ? (
-            <div style={{ fontSize: "var(--text-sm)", color: "var(--text-muted)", textAlign: "center", padding: "12px" }}>Sin registros. Agrega la primera nota abajo.</div>
+            <div style={{ fontSize: "var(--text-sm)", color: "var(--text-muted)", textAlign: "center", padding: "12px" }}>{readOnly ? "Sin registros." : "Sin registros. Agrega la primera nota abajo."}</div>
           ) : items.map((e) => (
             <div key={e.engagement_id} style={{ display: "flex", gap: "10px", paddingBottom: "10px", borderBottom: "1px solid var(--border)" }}>
               {e.type === "todo" ? (
                 <button
                   type="button"
+                  disabled={readOnly}
                   onClick={() => toggleDone(e)}
                   aria-label={e.status === "done" ? "Marcar como pendiente" : "Marcar como hecho"}
                   className="todo-check"
                   style={{
                     width: 18, height: 18, borderRadius: "50%", flexShrink: 0, marginTop: "1px",
-                    cursor: "pointer", padding: 0,
+                    cursor: readOnly ? "default" : "pointer", padding: 0,
                     display: "flex", alignItems: "center", justifyContent: "center",
                     border: e.status === "done" ? "1.5px solid var(--success)" : "1.5px solid var(--text-muted)",
                     background: e.status === "done" ? "var(--success)" : "transparent",
@@ -95,7 +98,7 @@ export function EngagementsPanel({ engagements, error, onRetry, onCreate, onTogg
         )}
 
         {/* Composer */}
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        {!readOnly && <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
           {/* Selector de tipo (no son pestañas): cada opción anuncia si está elegida con aria-pressed. */}
           <div role="group" aria-label="Tipo de registro" style={{ display: "flex", background: "var(--bg-elevated)", borderRadius: "var(--radius-sm)", padding: "2px", flexShrink: 0 }}>
             {(["note", "todo"] as ComposerType[]).map((t) => (
@@ -119,7 +122,7 @@ export function EngagementsPanel({ engagements, error, onRetry, onCreate, onTogg
           <button type="button" onClick={handleAdd} disabled={!body.trim() || saving} aria-label={saving ? "Guardando…" : "Agregar"} className="btn btn-primary btn-sm" style={{ width: "auto", flexShrink: 0, padding: "8px 10px" }}>
             {saving ? <span style={{ fontSize: "var(--text-xs)" }}>Guardando…</span> : <Plus size={14} />}
           </button>
-        </div>
+        </div>}
       </div>
     </div>
   );

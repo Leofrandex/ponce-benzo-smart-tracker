@@ -12,6 +12,8 @@ const user: User = {
   created_at: '2026-01-01T00:00:00.000Z',
   supervisor_id: 's1',
   is_supervisor: false,
+  account_type: 'mercaderista',
+  can_report_adhoc: false,
 };
 
 test('resolveProfileLoad: online ok → usa el perfil de red', () => {

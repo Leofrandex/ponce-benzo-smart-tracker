@@ -1,5 +1,7 @@
 "use client";
 
+import { DatePicker } from "@/app/components/ui/DatePicker";
+
 interface TimePeriodSelectorProps {
   desde: string; // 'YYYY-MM-DD'
   hasta: string; // 'YYYY-MM-DD'
@@ -69,35 +71,14 @@ export default function TimePeriodSelector({ desde, hasta, onChange }: TimePerio
 
       <span className="text-muted" style={{ fontSize: 12, marginLeft: 4 }}>o</span>
 
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
         <span className="text-muted">Desde</span>
-        <input
-          type="date"
-          value={desde}
-          max={hoy}
-          onChange={(e) => cambiarDesde(e.target.value)}
-          style={{
-            fontSize: 12, padding: "4px 8px", borderRadius: 6,
-            border: "1px solid var(--border)", background: "var(--bg-card)",
-            color: "var(--text-primary)",
-          }}
-        />
-      </label>
-
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+        <DatePicker variant="chip" ariaLabel="Desde" value={desde} max={hoy} onChange={cambiarDesde} />
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
         <span className="text-muted">hasta</span>
-        <input
-          type="date"
-          value={hasta}
-          max={hoy}
-          onChange={(e) => cambiarHasta(e.target.value)}
-          style={{
-            fontSize: 12, padding: "4px 8px", borderRadius: 6,
-            border: "1px solid var(--border)", background: "var(--bg-card)",
-            color: "var(--text-primary)",
-          }}
-        />
-      </label>
+        <DatePicker variant="chip" ariaLabel="Hasta" value={hasta} max={hoy} onChange={cambiarHasta} />
+      </div>
 
       <span className="text-muted" style={{ fontSize: 11 }}>
         {diasEntre(desde, hasta)} día{diasEntre(desde, hasta) === 1 ? "" : "s"}

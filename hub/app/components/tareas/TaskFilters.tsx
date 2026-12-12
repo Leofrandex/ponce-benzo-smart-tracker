@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Select } from "@/app/components/ui/Select";
+import { DatePicker } from "@/app/components/ui/DatePicker";
 import { VENDEDOR_NINGUNO, type TaskFilterOptions, type TaskFilterValue } from "@/app/lib/queries/taskFilters";
 
 const LABEL_STYLE = { fontSize: "var(--text-2xs)", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "4px" } as const;
@@ -10,7 +11,7 @@ const INPUT_STYLE = {
   width: "100%", padding: "8px 12px", fontFamily: "inherit", fontSize: "var(--text-sm)", fontWeight: 500,
   color: "var(--text-primary)", background: "var(--bg-elevated)", border: "1px solid var(--border)",
   borderRadius: "var(--radius-sm)", transition: "border-color var(--duration) var(--ease)",
-  // Misma altura que los Select: el input date es 2px más alto y desalinea las etiquetas.
+  // Misma altura que los Select.
   height: "37px", boxSizing: "border-box",
 } as const;
 
@@ -67,16 +68,14 @@ export function TaskFilters({
         onChange={(v) => onChange({ ...value, producto: v })} />
       <Select label="Línea" value={value.linea} options={options.lineas}
         onChange={(v) => onChange({ ...value, linea: v })} />
-      <label style={{ display: "flex", flexDirection: "column", flex: "0 1 150px" }}>
-        <span style={LABEL_STYLE}>Creadas desde</span>
-        <input type="date" value={value.desde} max={value.hasta || undefined}
-          onChange={(e) => onChange({ ...value, desde: e.target.value })} aria-label="Creadas desde" style={INPUT_STYLE} />
-      </label>
-      <label style={{ display: "flex", flexDirection: "column", flex: "0 1 150px" }}>
-        <span style={LABEL_STYLE}>Hasta</span>
-        <input type="date" value={value.hasta} min={value.desde || undefined}
-          onChange={(e) => onChange({ ...value, hasta: e.target.value })} aria-label="Creadas hasta" style={INPUT_STYLE} />
-      </label>
+      <div style={{ flex: "0 1 150px" }}>
+        <DatePicker label="Creadas desde" value={value.desde} max={value.hasta || undefined} clearable
+          onChange={(v) => onChange({ ...value, desde: v })} />
+      </div>
+      <div style={{ flex: "0 1 150px" }}>
+        <DatePicker label="Hasta" value={value.hasta} min={value.desde || undefined} clearable
+          onChange={(v) => onChange({ ...value, hasta: v })} />
+      </div>
       <label style={{ display: "flex", flexDirection: "column", flex: "1 1 220px", minWidth: 0 }}>
         <span style={LABEL_STYLE}>Buscar</span>
         <span style={{ position: "relative", display: "flex", alignItems: "center" }}>

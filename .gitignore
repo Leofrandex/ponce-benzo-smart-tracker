@@ -43,6 +43,8 @@ hub/.claude/
 .agents/
 skills-lock.json
 superpowers/
+graphify-out/
+.graphify*
 
 # OS
 .DS_Store

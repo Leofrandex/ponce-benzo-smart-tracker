@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   mapRestockRows, ultimaReposicion, haceTexto, validarFechaReposicion, mensajeError, type RawRestock,
 } from "./restocks";
-import { canRegisterRestock } from "../roles";
 
 const raw = (over: Partial<RawRestock> = {}): RawRestock => ({
   restock_id: "r1", restock_date: "2026-09-20", source: "app", note: null, created_by: "u1",
@@ -60,12 +59,4 @@ test("mensajeError traduce RLS y fecha futura; deja pasar lo demás", () => {
   assert.equal(mensajeError('insert or update on table "restock_products" violates foreign key constraint'),
     "Uno de los productos ya no está en el catálogo. Recarga la página e inténtalo de nuevo.");
   assert.equal(mensajeError("Failed to fetch"), "Failed to fetch");
-});
-
-test("canRegisterRestock: solo admin y vendedor", () => {
-  assert.equal(canRegisterRestock("admin"), true);
-  assert.equal(canRegisterRestock("vendedor"), true);
-  assert.equal(canRegisterRestock("merchandiser"), false);
-  assert.equal(canRegisterRestock("colaborador"), false);
-  assert.equal(canRegisterRestock(null), false);
 });

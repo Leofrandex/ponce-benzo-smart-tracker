@@ -4,10 +4,11 @@ import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { useAuth } from "@/app/lib/auth-context";
+import { canView, isAdmin } from "@/app/lib/permissions";
 import {
   fetchResumen, fetchCumplimiento, fetchVisitasPorCliente, fetchAnomalias,
   fetchTiendasSinVisita, fetchTiendasCriticas, fetchBacklogTareas,
-  fetchCumpleanos, fetchClientesSinVendedor, fetchTiempoResolucion, fetchVisitasConFoto, fetchVisitasConFotoDia,
+  fetchClientesSinVendedor, fetchTiempoResolucion, fetchVisitasConFoto, fetchVisitasConFotoDia,
 } from "@/app/lib/queries/dashboard";
 import { parsePeriodo, serializePeriodo } from "@/app/lib/queries/period";
 import { linkMercaderistas, linkTareasAnomalias, linkTareasAbiertas, linkTareasViejas } from "@/app/lib/queries/dashboardLinks";
@@ -18,10 +19,10 @@ import AnomaliasPorTipo from "@/app/components/dashboard/AnomaliasPorTipo";
 import TiendasSinVisita from "@/app/components/dashboard/TiendasSinVisita";
 import TiendasCriticas from "@/app/components/dashboard/TiendasCriticas";
 import VisitasConFoto from "@/app/components/dashboard/VisitasConFoto";
-import Cumpleanos from "@/app/components/dashboard/Cumpleanos";
 import ClientesSinVendedor from "@/app/components/dashboard/ClientesSinVendedor";
 import VisitasPorCliente from "@/app/components/dashboard/VisitasPorCliente";
 import TasksProgress from "@/app/components/dashboard/TasksProgress";
+import Bienvenida from "@/app/components/inicio/Bienvenida";
 import SectionError from "@/app/components/ui/SectionError";
 import { DashboardSkeleton } from "@/app/components/ui/Skeleton";
 
@@ -38,8 +39,17 @@ function fechaCorta(d: string) {
 // un dia entero del rango sin que nada falle (nos paso: dio 848 en vez de 872
 // planificadas). Por eso se arma el string a mano con los getters locales.
 function PanelInner() {
-  const { profile } = useAuth();
-  const esAdmin = profile?.role === "admin";
+  const { perms } = useAuth();
+  // El tablero del equipo de campo es de Trade: sin acceso no se monta (ni consulta).
+  return (
+    <>
+      <Bienvenida />
+      {canView(perms, "trade") && <EquipoDeCampo esAdmin={isAdmin(perms)} />}
+    </>
+  );
+}
+
+function EquipoDeCampo({ esAdmin }: { esAdmin: boolean }) {
 
   // El periodo vive en la URL (?desde=&hasta=) para que sea compartible y
   // sobreviva a la navegacion "atras" desde un KPI clicable.
@@ -58,7 +68,6 @@ function PanelInner() {
   const qSinVisita  = useSupabaseQuery(() => fetchTiendasSinVisita(DIAS_ABANDONO), [DIAS_ABANDONO], "dash:sinVisita");
   const qCriticas   = useSupabaseQuery(() => fetchTiendasCriticas(desde, hasta, 8), [desde, hasta], "dash:criticas");
   const qBacklog    = useSupabaseQuery(() => fetchBacklogTareas(), [], "dash:backlog");
-  const qCumples    = useSupabaseQuery(() => fetchCumpleanos(7), [], "dash:cumples");
   const qHuerfanos  = useSupabaseQuery(() => fetchClientesSinVendedor(), [], "dash:huerfanos");
   const qResolucion = useSupabaseQuery(() => fetchTiempoResolucion(desde, hasta), [desde, hasta], "dash:resolucion");
   const qFotos      = useSupabaseQuery(() => fetchVisitasConFoto(desde, hasta), [desde, hasta], "dash:fotos");
@@ -71,10 +80,10 @@ function PanelInner() {
 
   return (
     <>
-      <div>
-        <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Panel</h1>
+      <div style={{ marginTop: "8px" }}>
+        <h2 style={{ fontSize: "var(--text-lg)", fontWeight: 600, letterSpacing: "var(--tracking-tight)" }}>Equipo de campo</h2>
         <p className="text-muted text-sm" style={{ marginTop: "4px" }}>
-          Equipo de campo · {fechaCorta(desde)} – {fechaCorta(hasta)}
+          {fechaCorta(desde)} – {fechaCorta(hasta)}
         </p>
       </div>
 
@@ -161,7 +170,6 @@ function PanelInner() {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
                     gap: 16, alignItems: "start" }}>
-        <Cumpleanos rows={qCumples.data} error={qCumples.error} onRetry={qCumples.refetch} />
         <TasksProgress
           rows={qBacklog.data} error={qBacklog.error} onRetry={qBacklog.refetch}
           resolucion={qResolucion.data} resolucionError={qResolucion.error} onRetryResolucion={qResolucion.refetch}

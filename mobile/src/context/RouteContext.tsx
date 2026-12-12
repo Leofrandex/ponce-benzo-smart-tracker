@@ -26,6 +26,8 @@ interface RouteContextValue {
   reloadRoute: () => void;
   sessionActive: boolean;
   sessionEnded: boolean;
+  /** true cuando la jornada de hoy ya se leyo de SQLite (antes, sessionActive/Ended son solo el valor inicial). */
+  sessionResolved: boolean;
   gpsState: GPSState;
   currentLocation: { lat: number; lng: number } | null;
   completedCount: number;
@@ -58,6 +60,7 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
   const [routeFromCache, setRouteFromCache] = useState(false);
   const [sessionActive, setSessionActive] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
+  const [sessionResolved, setSessionResolved] = useState(false);
   const [gpsState, setGpsState] = useState<GPSState>('idle');
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [routeMode, setRouteModeState] = useState<'normal' | 'special'>('normal');
@@ -131,11 +134,22 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
   // Derive session state from SQLite via sessionStore
   const deriveState = useCallback(async () => {
     if (!user) return;
-    const db = await getDb();
-    await closeStaleSessions(db, user.id);
-    const { state, session } = await resolveToday(db, user.id);
+    let state: 'NONE' | 'ACTIVE' | 'ENDED' = 'NONE';
+    let session: Awaited<ReturnType<typeof resolveToday>>['session'] = null;
+    let db: Awaited<ReturnType<typeof getDb>>;
+    try {
+      db = await getDb();
+      await closeStaleSessions(db, user.id);
+      ({ state, session } = await resolveToday(db, user.id));
+    } catch (e) {
+      // Un app de campo nunca se queda en blanco: si falla la lectura, jornada NONE.
+      console.warn('[route] no se pudo resolver la jornada:', (e as { message?: string })?.message ?? e);
+      setSessionResolved(true);
+      return;
+    }
     setSessionActive(state === 'ACTIVE');
     setSessionEnded(state === 'ENDED');
+    setSessionResolved(true);
     if (state === 'ACTIVE') {
       setGpsState('searching');
       try {
@@ -458,6 +472,7 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
         reloadRoute: loadRoute,
         sessionActive,
         sessionEnded,
+        sessionResolved,
         gpsState,
         currentLocation,
         completedCount,

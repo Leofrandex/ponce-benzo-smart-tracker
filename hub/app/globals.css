@@ -1524,3 +1524,184 @@ button, input, select, textarea {
   outline-offset: 2px !important;
   border-radius: 4px;
 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Tabla de datos compartida (Configuración y CRM): header fijo, hairline entre filas, hover que ilumina la fila. */
+.cfg-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.cfg-table th { position: sticky; top: 0; z-index: 1; background: var(--bg-card); box-shadow: inset 0 -1px 0 var(--border);
+  padding: 10px 14px; text-align: left; color: var(--text-muted); font-size: var(--text-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+.cfg-table td { padding: 10px 14px; vertical-align: middle; }
+.cfg-table tbody tr + tr { border-top: 1px solid var(--border); }
+.cfg-table tbody tr:hover { background: var(--bg-base); }
+.cfg-num { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   MENÚ LATERAL COLAPSABLE (ADR-013)
+   ============================================================ */
+@media (min-width: 1024px) {
+  .sidebar { width: 248px; padding: 16px 10px; gap: 0; overflow-x: hidden; }
+  .sidebar.sidebar-ready { transition: width 220ms cubic-bezier(.4, 0, .2, 1); }
+  .sidebar.collapsed { width: 68px; }
+}
+.sidebar .sidebar-logo { min-height: 64px; justify-content: center; padding: 4px 4px 12px; }
+.sidebar.collapsed .sidebar-logo img { width: 44px; height: auto; }
+.sidebar .sidebar-nav { flex: 1; overflow-y: auto; overflow-x: hidden; gap: 2px; }
+.sidebar-group { display: flex; flex-direction: column; gap: 2px; }
+.sidebar-group + .sidebar-group { margin-top: 6px; }
+.sidebar-group-label {
+  position: relative; height: 30px; padding: 12px 12px 4px; white-space: nowrap;
+  font-size: var(--text-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted);
+}
+/* Contraído: el título del grupo se vuelve una línea separadora. */
+.sidebar-group-label::after {
+  content: ""; position: absolute; left: 8px; right: 8px; top: 50%; height: 1px;
+  background: var(--border); opacity: 0; transition: opacity 150ms;
+}
+.sidebar.collapsed .sidebar-group-label::after { opacity: 1; }
+.sidebar .sidebar-nav-item {
+  position: relative; height: 40px; padding: 0 12px; gap: 12px; width: 100%;
+  white-space: nowrap; overflow: hidden; border: none; background: transparent;
+  cursor: pointer; font-family: inherit; text-align: left;
+}
+.sidebar .sidebar-nav-item.active { background: var(--accent-glow); color: var(--accent); font-weight: 600; }
+.sidebar .sidebar-nav-item.active::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.sidebar .sidebar-nav-item svg { flex-shrink: 0; }
+.sidebar-label { transition: opacity 150ms; }
+.sidebar.collapsed .sidebar-label { opacity: 0; }
+.sidebar .sidebar-footer { gap: 2px; padding-top: 8px; }
+.sidebar-user { display: flex; align-items: center; gap: 10px; padding: 8px 6px; min-width: 0; }
+.sidebar.collapsed .sidebar-user { flex-direction: column; gap: 6px; }
+.sidebar-avatar {
+  width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bg-elevated); color: var(--accent); font-weight: 700; font-size: var(--text-xs);
+}
+.sidebar-user-name {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25;
+  font-size: var(--text-sm); font-weight: 600; color: var(--text-primary);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.sidebar-user-name small { font-size: var(--text-2xs); font-weight: 500; color: var(--text-muted); }
+.sidebar.collapsed .sidebar-user-name { display: none; }
+.sidebar-logout {
+  background: transparent; border: none; padding: 6px; border-radius: var(--radius-sm);
+  color: var(--text-muted); cursor: pointer; display: grid; place-items: center;
+}
+.sidebar-logout:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.sidebar-tip {
+  position: fixed; transform: translateY(-50%); z-index: 200; pointer-events: none; white-space: nowrap;
+  background: #111827; color: #fff; font-size: var(--text-xs); font-weight: 500; padding: 6px 10px; border-radius: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar.sidebar-ready, .sidebar-label, .sidebar-group-label::after { transition: none; }
+}
+
+/* ============================================================
+   LISTA ÚNICA DE CLIENTES (Spec Navegación §5.1)
+   ============================================================ */
+.clientes-tabla { padding: 0; overflow-x: auto; }
+.clientes-tabla table { min-width: 1100px; }
+/* La columna Cliente queda fija al deslizar. */
+.clientes-tabla th:first-child,
+.clientes-tabla td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-surface); box-shadow: 1px 0 0 var(--border); }
+.clientes-tabla td small { display: block; color: var(--text-muted); font-size: var(--text-xs); }
+.clientes-fila { cursor: pointer; }
+.clientes-fila:hover td { background: var(--bg-elevated); }
+.clientes-cards { display: none; list-style: none; margin: 0; padding: 0; flex-direction: column; gap: 8px; }
+.clientes-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; text-decoration: none; color: inherit; }
+@media (max-width: 767px) {
+  .clientes-tabla { display: none; }
+  .clientes-cards { display: flex; }
+}
+
+/* ============================================================
+   KANBAN: ARRASTRE "LEVANTAR E INCLINAR" (Spec Navegación §7)
+   ============================================================ */
+.crm-col {
+  flex: 0 0 260px; display: flex; flex-direction: column; gap: 8px; padding: 10px;
+  background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md);
+  transition: background 180ms, box-shadow 180ms;
+}
+.crm-col.is-over { background: var(--accent-glow); box-shadow: inset 0 0 0 2px var(--border-accent); }
+.crm-col-won.is-over { background: var(--success-bg); box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.35); }
+.crm-col-lost.is-over { background: var(--danger-bg); box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.3); }
+.crm-drag-wrap { border-radius: var(--radius-md); touch-action: manipulation; }
+.crm-drag-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.crm-drag-wrap.is-hole { border: 2px dashed var(--border-accent); background: rgba(255, 255, 255, 0.4); }
+.crm-drag-wrap.is-hole > * { visibility: hidden; }
+.crm-card-lift { cursor: grabbing; transition: transform 60ms linear; }
+.crm-card-lift > .crm-card { box-shadow: 0 18px 40px rgba(0, 32, 92, 0.22), 0 4px 10px rgba(0, 0, 0, 0.08); }
+.crm-card-landed { animation: crm-land 380ms cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes crm-land { 0% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .crm-card-lift { transform: none !important; transition: none; }
+  .crm-card-landed { animation: none; }
+  .crm-col { transition: none; }
+}
+
+/* ============================================================
+   CALENDARIO PROPIO (DatePicker / CalendarioMes)
+   ============================================================ */
+.cal-fila { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.cal-dow { font-size: var(--text-2xs); font-weight: 600; color: var(--text-muted); padding: 4px 0; }
+.cal-dia {
+  width: 100%; border: none; padding: 6px 0; border-radius: 7px; font-family: inherit;
+  font-size: var(--text-2xs); font-weight: 500; color: var(--text-secondary); background: transparent; cursor: pointer;
+  transition: background var(--duration) var(--ease), color var(--duration) var(--ease);
+}
+.cal-dia:hover:not(:disabled):not(.sel) { background: var(--bg-elevated); }
+.cal-dia.hoy:not(.sel) { box-shadow: inset 0 0 0 1.5px var(--border-accent); }
+.cal-dia.rango { background: var(--accent-glow); color: var(--accent); }
+.cal-dia.sel { background: var(--accent); color: #fff; font-weight: 700; }
+.cal-dia:disabled { color: rgba(140, 144, 145, 0.4); cursor: default; }
+.cal-dia:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cal-nav { background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; border-radius: 6px; display: inline-flex; }
+.cal-nav:hover { background: var(--bg-elevated); }
+.cal-ayuda { font-size: var(--text-2xs); color: var(--text-muted); margin-top: 8px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .cal-dia { transition: none; } }
+
+/* ============================================================
+   BOTÓN DE CREAR (pequeño, navy, esquina superior derecha)
+   ============================================================ */
+.btn-crear {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; flex-shrink: 0;
+  border: none; border-radius: var(--radius-sm); background: var(--accent); color: #fff;
+  font-family: inherit; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background var(--duration) var(--ease), transform var(--duration) var(--ease);
+}
+.btn-crear:hover:not(:disabled) { background: var(--accent-light); }
+.btn-crear:active:not(:disabled) { transform: scale(0.97); }
+.btn-crear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-crear:disabled { opacity: 0.5; cursor: not-allowed; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.page-head > :first-child { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .btn-crear { transition: none; } }
+
+/* Tablas de la ficha: primera columna fija al deslizar y fila entera clicable. */
+.tabla-fija th:first-child, .tabla-fija td:first-child { position: sticky; left: 0; background: var(--bg-card); z-index: 1; }
+.tabla-fija th:first-child { z-index: 2; }
+.tabla-fija tbody tr:hover td:first-child { background: var(--bg-base); }
+.fila-link { cursor: pointer; }
+.fila-link a { color: var(--text-primary); font-weight: 600; text-decoration: none; }
+.etapa-punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+/* ============================================================
+   CASILLA PROPIA Y GRUPOS PLEGABLES
+   ============================================================ */
+.ui-check {
+  width: 16px; height: 16px; flex-shrink: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 4px; border: 1.5px solid var(--text-muted); background: var(--bg-surface); color: #fff; cursor: pointer;
+  transition: background 150ms var(--ease), border-color 150ms var(--ease);
+}
+.ui-check.on { background: var(--accent); border-color: var(--accent); }
+.ui-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ui-check:disabled { opacity: 0.5; cursor: not-allowed; }
+.plegable { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms var(--ease); }
+.plegable.abierto { grid-template-rows: 1fr; }
+.plegable > div { overflow: hidden; min-height: 0; }
+.chevron-giro { transition: transform 200ms var(--ease); flex-shrink: 0; }
+.chevron-giro.abierto { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .ui-check, .plegable, .chevron-giro { transition: none; } }

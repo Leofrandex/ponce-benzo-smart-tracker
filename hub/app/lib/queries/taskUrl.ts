@@ -49,7 +49,14 @@ export function parseTaskParams(p: URLSearchParams): TaskFilterValue {
   };
 }
 
-export function serializeTaskParams(v: TaskFilterValue, task?: string | null): string {
+export const TAREAS_TABS = ["tareas", "analiticas"] as const;
+export type TareasTab = (typeof TAREAS_TABS)[number];
+
+export function parseTareasTab(v: string | null): TareasTab {
+  return v === "analiticas" ? "analiticas" : "tareas";
+}
+
+export function serializeTaskParams(v: TaskFilterValue, task?: string | null, tab?: TareasTab): string {
   const out = new URLSearchParams();
   // Con tarea enlazada el estado se escribe siempre: si se omitiera, al volver
   // a leer la URL se interpretaría como "all".
@@ -69,5 +76,6 @@ export function serializeTaskParams(v: TaskFilterValue, task?: string | null): s
   set("hasta", v.hasta);
   if (v.antiguedad.length > 0) out.set("antiguedad", v.antiguedad.join(","));
   if (task) out.set("task", task);
+  if (tab && tab !== "tareas") out.set("tab", tab);
   return out.toString();
 }

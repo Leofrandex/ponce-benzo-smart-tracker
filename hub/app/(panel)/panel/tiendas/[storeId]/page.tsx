@@ -15,7 +15,7 @@ import { updateStore } from "@/app/lib/mutations/stores";
 import { createContact, updateContact, deleteContact } from "@/app/lib/mutations/contacts";
 import { createEngagement, toggleEngagementDone } from "@/app/lib/mutations/engagements";
 import { eliminarReposicion } from "@/app/lib/mutations/restocks";
-import { canConfigure, canRegisterRestock } from "@/app/lib/roles";
+import { canEdit, isAdmin } from "@/app/lib/permissions";
 import type { Store, ContactEngagement } from "@/app/lib/types";
 import type { ContactFormValue } from "@/app/components/clientes/ContactFormModal";
 import { ClientInfoPanel } from "@/app/components/clientes/ClientInfoPanel";
@@ -34,7 +34,8 @@ import { DetailSkeleton } from "@/app/components/ui/Skeleton";
 
 export default function ClienteDetailPage() {
   const { storeId } = useParams<{ storeId: string }>();
-  const { profile } = useAuth();
+  const { profile, perms } = useAuth();
+  const editaCartera = canEdit(perms, "cartera");
 
   // Cada sección lee su `error`: un fallo de red no se muestra como "vacío".
   const { data: store, loading, error: storeError, refetch: refetchStore } = useSupabaseQuery(() => fetchStoreById(storeId), [storeId], "store");
@@ -109,7 +110,7 @@ export default function ClienteDetailPage() {
 
   // Solo la primera carga reemplaza la página: al refrescar tras guardar se mantiene lo visible.
   if (loading && !store) {
-    return <DetailSkeleton back="Tiendas" label="Cargando la tienda…" />;
+    return <DetailSkeleton back="Sucursales" label="Cargando la tienda…" />;
   }
 
   if (!store) {
@@ -138,15 +139,17 @@ export default function ClienteDetailPage() {
             <span className={store.active ? "badge badge-success" : "badge"} style={!store.active ? { background: "var(--bg-elevated)", color: "var(--text-muted)", border: "1px solid var(--border)" } : {}}>{store.active ? "Activa" : "Inactiva"}</span>
           </div>
         </div>
-        <button type="button" onClick={() => setEditOpen(true)} className="filter-chip" style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
-          <Pencil size={12} /> Editar
-        </button>
+        {editaCartera && (
+          <button type="button" onClick={() => setEditOpen(true)} className="filter-chip" style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
+            <Pencil size={12} /> Editar
+          </button>
+        )}
       </div>
 
       <div className="detail-two-col">
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <ClientInfoPanel store={store} lastRestock={lastRestock} />
-          <GpsHistorial storeId={storeId} canRestore={canConfigure(profile?.role)} onRestored={refetchStore} />
+          <GpsHistorial storeId={storeId} canRestore={isAdmin(perms)} onRestored={refetchStore} />
           <ContactList
             key={storeId}
             storeId={storeId}
@@ -156,6 +159,7 @@ export default function ClienteDetailPage() {
             onCreate={onContactCreate}
             onUpdate={onContactUpdate}
             onDelete={onContactDelete}
+            readOnly={!editaCartera}
           />
           <LongTermPlaceholders />
         </div>
@@ -205,9 +209,9 @@ export default function ClienteDetailPage() {
               <RestocksPanel
                 rows={restocks ?? []}
                 loading={loadingRestocks && !restocks}
-                canRegister={canRegisterRestock(profile?.role)}
+                canRegister={editaCartera}
                 currentUserId={profile?.id ?? null}
-                isAdmin={profile?.role === "admin"}
+                isAdmin={isAdmin(perms)}
                 onRegister={() => setRestockOpen(true)}
                 onDelete={onRestockDelete}
               />
@@ -220,6 +224,7 @@ export default function ClienteDetailPage() {
             onRetry={refetchEngagements}
             onCreate={onEngagementCreate}
             onToggle={onEngagementToggle}
+            readOnly={!editaCartera}
           />
         </div>
       </div>

@@ -4,11 +4,12 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { User, LogOut, Info, Smartphone, Wifi, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
-import { roleLabel } from "@/app/lib/roles";
+import { ACCOUNT_LABEL } from "@/app/lib/permissions";
+import CuentaDeCampo from "@/app/components/CuentaDeCampo";
 
 export default function PerfilPage() {
   const router = useRouter();
-  const { profile, signOut } = useAuth();
+  const { profile, perms, signOut } = useAuth();
 
   const handleLogout = async () => {
     sessionStorage.clear();
@@ -21,6 +22,8 @@ export default function PerfilPage() {
     { Icon: Smartphone, label: "Modo",               value: "PWA Progressive Web App" },
     { Icon: Wifi,       label: "Sincronización",     value: "Offline-first habilitado" },
   ];
+
+  if (perms.type === "mercaderista") return <CuentaDeCampo onLogout={handleLogout} />;
 
   return (
     <div style={{ minHeight: "100dvh", background: "var(--bg-base)", display: "flex", flexDirection: "column" }}>
@@ -85,7 +88,7 @@ export default function PerfilPage() {
           <div className="text-muted text-sm" style={{ marginTop: "4px" }}>{profile?.email ?? "—"}</div>
           <div style={{ marginTop: "10px" }}>
             <span className="badge badge-accent">
-              {profile?.role ? roleLabel(profile.role) : "—"}
+              {perms.type ? ACCOUNT_LABEL[perms.type] : "—"}
             </span>
           </div>
         </div>

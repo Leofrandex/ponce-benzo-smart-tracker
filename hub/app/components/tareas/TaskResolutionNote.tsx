@@ -22,10 +22,13 @@ export function TaskResolutionNote({
   task,
   onResolve,
   onSaved,
+  readOnly = false,
 }: {
   task: FullTaskRow;
   onResolve: (nota: string) => Promise<void>;
   onSaved: () => void;
+  /** Trade en Lectura: solo se ve el comentario, sin completar ni editar. */
+  readOnly?: boolean;
 }) {
   const [texto, setTexto] = useState(task.resolution_note ?? "");
   const [editando, setEditando] = useState(false);
@@ -71,6 +74,8 @@ export function TaskResolutionNote({
       />
     </div>
   );
+
+  if (readOnly && (!resuelta || !task.resolution_note)) return null;
 
   // ── Tarea abierta: comentario + cierre en un solo paso ──
   if (!resuelta) {
@@ -137,14 +142,16 @@ export function TaskResolutionNote({
         <p style={{ flex: 1, fontSize: "var(--text-sm)", color: "var(--text-secondary)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
           {task.resolution_note}
         </p>
-        <button
-          className="btn btn-secondary btn-sm"
-          style={{ padding: "4px 8px", flexShrink: 0 }}
-          onClick={() => setEditando(true)}
-          aria-label="Editar comentario"
-        >
-          <Pencil size={12} />
-        </button>
+        {!readOnly && (
+          <button
+            className="btn btn-secondary btn-sm"
+            style={{ padding: "4px 8px", flexShrink: 0 }}
+            onClick={() => setEditando(true)}
+            aria-label="Editar comentario"
+          >
+            <Pencil size={12} />
+          </button>
+        )}
       </div>
       <div style={{ fontSize: "var(--text-2xs)", color: "var(--text-muted)", marginTop: "8px", paddingLeft: "21px" }}>
         {[task.resolution_note_by_name, task.resolution_note_at ? fechaNota(task.resolution_note_at) : null]

@@ -21,7 +21,7 @@ Un solo login y **una sola base de datos compartida**: clientes, tiendas, contac
 | Módulo | Estado | Qué hace |
 |---|---|---|
 | **Tracker de trade marketing** | En producción | Rutas, visitas, anomalías, tareas, mapa de mercaderistas |
-| **Pipeline de ventas (CRM)** | Propuesta lista (2026-09-30) — [[largo-plazo/Propuesta - Pipeline de Ventas CRM\|propuesta]] · [[arquitectura/Spec - CRM Pipeline de Ventas\|spec]] | Kanban de negocios, contactos, actividades, pronóstico, métricas por vendedor |
+| **Pipeline de ventas (CRM)** | **Aprobado (2026-10-09)**, Fase 1 en construcción — [[largo-plazo/Propuesta - Pipeline de Ventas CRM\|propuesta]] · [[arquitectura/Spec - CRM Pipeline de Ventas\|spec]] | Kanban de negocios, contactos, actividades, pronóstico, métricas por vendedor |
 | **Maestro de clientes y tiendas** | Hoy vive dentro del tracker | Cadenas, sucursales, municipio, vendedor asignado, clasificación ABC. Pasa a ser compartido |
 | **Contactos** | Parcial (compradores en el tracker) | Personas por empresa (cargo, correo, teléfono, cumpleaños). Lo usan el tracker y el CRM |
 | **Productos y catálogos** | Parcial | Catálogo P&B y catálogo Corpañal; líneas y marcas; lo usan anomalías, reposiciones y negocios del CRM |

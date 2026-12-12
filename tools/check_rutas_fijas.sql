@@ -33,8 +33,8 @@ from (select array_agg(store_id order by store_id) as st
 
 insert into auth.users (id, email)
 select u, 'check-rutas-fijas-' || u || '@invalid.test' from _ctx;
-insert into public.users (id, full_name, email, role)
-select u, 'Check rutas fijas', 'check-rutas-fijas-' || u || '@invalid.test', 'merchandiser' from _ctx;
+insert into public.users (id, full_name, email, role, account_type)
+select u, 'Check rutas fijas', 'check-rutas-fijas-' || u || '@invalid.test', 'merchandiser', 'mercaderista' from _ctx;
 update public.stores set active = false where store_id = (select c from _ctx);
 
 -- Filas preexistentes en routes.
@@ -140,8 +140,8 @@ create temp table _res (caso text, ok boolean) on commit drop;
 
 insert into auth.users (id, email)
 select u, 'check-rutas-fijas-' || u || '@invalid.test' from _ctx;
-insert into public.users (id, full_name, email, role)
-select u, 'Check rutas fijas', 'check-rutas-fijas-' || u || '@invalid.test', 'merchandiser' from _ctx;
+insert into public.users (id, full_name, email, role, account_type)
+select u, 'Check rutas fijas', 'check-rutas-fijas-' || u || '@invalid.test', 'merchandiser', 'mercaderista' from _ctx;
 update public.stores set active = false where store_id = (select c from _ctx);
 
 -- Filas normales sin sesión: F-1 se conserva; F+60 y F+90 (fuera del horizonte) se borran.

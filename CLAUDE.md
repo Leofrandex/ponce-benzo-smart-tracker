@@ -6,7 +6,7 @@ Este archivo sirve como la guía de comandos y reglas operativas unificadas para
 
 ## 🏛️ Invariante de Inicialización (Antes de empezar)
 Antes de proponer o ejecutar cualquier cambio de código, todo agente de IA debe:
-1. Leer [[ponce-benzo-vault/Home|Home.md]] en la carpeta `ponce-benzo-vault/` para tener un mapa general del proyecto.
+1. Leer [[ponce-benzo-vault/00-inicio|00-inicio.md]] (entrada de la base común: estado y mapa) y [[ponce-benzo-vault/Home|Home.md]] en la carpeta `ponce-benzo-vault/` para tener un mapa general del proyecto.
 2. Leer [[ponce-benzo-vault/resumen/Constitucion|Constitución]] para comprender las reglas inmutables de desarrollo, seguridad y schemas de datos.
 3. Leer [[ponce-benzo-vault/roadmap/Roadmap|Roadmap Extendido]] y [[ponce-benzo-vault/pendientes/Pendientes|Pendientes]] para saber cuál es el estado actual de desarrollo y qué tareas están pendientes.
 
@@ -44,7 +44,7 @@ El agente es responsable de mantener la coherencia y actualización del Segundo 
 
 ### ⚠️ Regla de Cierre: Actualización del Vault
 * **Actualizar el vault es SIEMPRE el último paso obligatorio de toda tarea o sesión de desarrollo antes de darla por finalizada.** No des una tarea por completada sin haber actualizado la documentación correspondiente en el vault (Bitácora, Roadmap, Pendientes, etc.).
-* **Protocolo Inbox V.O.L.T.:** Al finalizar una sesión o completar un hito, ESTÁ ESTRICTAMENTE PROHIBIDO hacer append al final del archivo tracker. Es OBLIGATORIO abrir la ruta `C:\Users\sebastian.castro\Documents\oito\V.O.L.T\vault\proyectos\poncebenzo\poncebenzo-tracker.md` y REEMPLAZAR únicamente el contenido de la sección `## 2. Estado Operativo` con los datos actualizados de la sesión. NUNCA alteres las secciones comerciales o financieras.
+* **Cierre de sesión:** ver la sección **Cierre de sesión (V.O.L.T.)** al final de este archivo.
 
 ### 📂 Estructura y Flexibilidad del Vault
 * Eres libre de modificar y crear nuevas carpetas o notas en el vault siempre que lo veas necesario para organizar mejor la información.
@@ -109,13 +109,9 @@ Usa los bloques de notas enriquecidas para enfatizar información clave:
 
 ---
 
-## Protocolo de Cierre de Sesión — Bóveda Central de Oito (V.O.L.T.)
+## Cierre de sesión (V.O.L.T.)
 
-Al TERMINAR cualquier sesión de trabajo en este proyecto, además de actualizar este vault local, es OBLIGATORIO sincronizar la Bóveda central en `C:\Users\sebastian.castro\Documents\oito\V.O.L.T\vault\` (agentes Claude: invocar la skill `cierre-sesion`; otros agentes: seguir estos pasos):
+Al terminar una sesión que cambió el **estado** del proyecto (dinero, alcance, fechas, compromisos con el cliente, fase o bloqueos), corre la skill `cierre-sesion` (`C:/Users/sebastian.castro/.claude/skills/cierre-sesion/SKILL.md`; otros agentes: lean ese archivo y sigan sus pasos). La skill encuentra el tracker de este proyecto en la Bóveda por su `vault_local` y actualiza bitácora, tracker e índice del área.
 
-1. **Prepend** (nunca append) una entrada nueva al inicio de `vault/proyectos/poncebenzo/poncebenzo-bitacora.md`: fecha + hecho / decidido / pendiente. Máximo ~10 líneas.
-2. **Reemplazar** el estado en `vault/proyectos/poncebenzo/poncebenzo-tracker.md`: frontmatter (`resumen`, `fase`, `siguiente_paso`, `updated`) y secciones. El tracker es estado PURO, sin historial.
-3. **Actualizar** la fila del proyecto en `vault/proyectos/index.md`.
-
-**Sube SIEMPRE:** dinero, alcance, fechas, compromisos con el cliente, cambios de fase, bloqueos. **NO sube NUNCA:** detalle técnico (nodos, bugs, código, specs) — eso vive aquí y V.O.L.T. lo consulta vía el puntero `vault_local` del tracker central. Mantén al día el archivo de entrada de este vault (ponce-benzo-vault/Home.md): es la puerta que V.O.L.T. usa para profundizar.
-
+- **Sube solo estado.** El detalle técnico (código, bugs, nodos, specs) **nunca** sube: se queda en este vault.
+- El hook Stop de `.claude/settings.json` (`V.O.L.T/hooks/cierre-aviso.mjs`) solo **avisa** si el vault cambió hoy y la bitácora central no; no bloquea. Sesiones de solo lectura o de solo código sin cambio de estado terminan sin cierre.

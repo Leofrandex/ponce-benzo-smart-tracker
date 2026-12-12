@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
-import { canConfigure } from "@/app/lib/roles";
+import { isAdmin } from "@/app/lib/permissions";
 import { useSupabaseQuery } from "@/app/lib/hooks/useSupabaseQuery";
 import { fetchUserName } from "@/app/lib/queries/merchandisers";
 import { fetchTiendasBuscables, fetchVersiones } from "@/app/lib/queries/rutaPlan";
@@ -16,9 +16,9 @@ import { DetailSkeleton, Skeleton, SkeletonCard, SkeletonScreen } from "@/app/co
 // Solo admins. Las consultas viven en el hijo: si no es admin, no se dispara ninguna.
 export default function EditarRutaPage() {
   const { id } = useParams<{ id: string }>();
-  const { profile, loading } = useAuth();
+  const { perms, loading } = useAuth();
   const router = useRouter();
-  const allowed = canConfigure(profile?.role);
+  const allowed = isAdmin(perms);
 
   useEffect(() => {
     if (!loading && !allowed) router.replace(`/panel/mercaderistas/${id}`);

@@ -10,7 +10,7 @@ import { fetchResumenesDetalle } from "@/app/lib/queries/merchandisers";
 import { estadoVersion, fetchVersiones } from "@/app/lib/queries/appVersion";
 import { fetchUsuariosConPlan } from "@/app/lib/queries/rutaPlan";
 import { useAuth } from "@/app/lib/auth-context";
-import { canConfigure } from "@/app/lib/roles";
+import { isAdmin } from "@/app/lib/permissions";
 import { parsePeriodo, serializePeriodo } from "@/app/lib/queries/period";
 import TimePeriodSelector, { rangoDeDias } from "@/app/components/dashboard/TimePeriodSelector";
 import { MercaderistasSkeleton, SkeletonTable } from "@/app/components/ui/Skeleton";
@@ -37,8 +37,8 @@ function MercaderistasInner() {
 
   const { data: anom } = useSupabaseQuery(() => fetchResumenesDetalle(ids, desde, hasta), [idsKey, desde, hasta], "merch:resumenes");
   const { data: versiones } = useSupabaseQuery(fetchVersiones, [], "app:versiones");
-  const { profile } = useAuth();
-  const esAdmin = canConfigure(profile?.role);
+  const { perms } = useAuth();
+  const esAdmin = isAdmin(perms);
   // Solo el admin edita rutas: al resto no se le pide el set.
   const { data: conPlan } = useSupabaseQuery(() => (esAdmin ? fetchUsuariosConPlan() : Promise.resolve(null)), [esAdmin], "merch:conplan");
 

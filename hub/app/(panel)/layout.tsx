@@ -5,13 +5,22 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, LayoutDashboard, ClipboardList, Map, Building2, Store, Settings, Users, MoreHorizontal } from "lucide-react";
+import {
+  LogOut, KeyRound, LayoutDashboard, ClipboardList, Map, Building2, Store, Settings, Users, MoreHorizontal,
+  SquareKanban, PanelLeftClose, PanelLeftOpen, type LucideIcon,
+} from "lucide-react";
 import PageTransition from "@/app/components/PageTransition";
+import CuentaDeCampo from "@/app/components/CuentaDeCampo";
+import { CambiarPassword } from "@/app/components/usuario/CambiarPassword";
 import { useAuth } from "@/app/lib/auth-context";
-import { canConfigure, roleLabel } from "@/app/lib/roles";
+import { ACCOUNT_LABEL, canOpenPath, isAdmin } from "@/app/lib/permissions";
+import { CONFIG_ITEM, bottomNav, initials, isActive, visibleNavGroups, type NavIcon, type NavItem } from "@/app/lib/nav";
+import { browserStorage, readCollapsed, writeCollapsed } from "@/app/lib/sidebarPref";
 
-// En la barra inferior (< 1024px) solo caben 4 secciones fijas + "Más".
-const BOTTOM_PRIMARY = ["/panel", "/panel/tareas", "/panel/tiendas", "/panel/mapa"];
+const ICONS: Record<NavIcon, LucideIcon> = {
+  inicio: LayoutDashboard, clientes: Building2, sucursales: Store, pipeline: SquareKanban,
+  tareas: ClipboardList, mercaderistas: Users, mapa: Map, configuracion: Settings,
+};
 const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 // Bottom sheet del menú "Más": overlay, Esc / tap fuera cierran, el foco entra
@@ -53,92 +62,120 @@ function MoreSheet({ open, onClose, children }: { open: boolean; onClose: () => 
   );
 }
 
-export default function PanelLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function PanelLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { signOut, profile } = useAuth();
+  const { signOut, profile, perms, loading } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [cambiarPw, setCambiarPw] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
+  const canConfig = isAdmin(perms);
+  const allowed = canOpenPath(perms, pathname);
 
   // Navegar cierra el sheet.
   useEffect(() => { setMoreOpen(false); }, [pathname]);
+
+  // Un área en Sin acceso (o Configuración sin ser admin) vuelve a Inicio, ya con el perfil cargado.
+  useEffect(() => {
+    if (!loading && profile && !allowed) router.replace("/panel");
+  }, [loading, profile, allowed, router]);
+
+  // La preferencia se lee al montar (no hay localStorage en el servidor) y la
+  // transición se activa después, para que el menú no se anime al cargar.
+  useEffect(() => {
+    setCollapsed(readCollapsed(browserStorage()));
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    writeCollapsed(browserStorage(), next);
+    setTip(null);
+  }
+
+  // Contraído: el nombre aparece al pasar el ratón o al enfocar con teclado.
+  function showTip(e: React.SyntheticEvent) {
+    if (!collapsed) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
+    if (!el) { setTip(null); return; }
+    const r = el.getBoundingClientRect();
+    setTip({ text: el.dataset.tip ?? "", top: r.top + r.height / 2, left: r.right + 10 });
+  }
 
   function handleLogout() {
     signOut();
     router.push("/");
   }
 
-  const navItems = [
-    { href: "/panel",          icon: LayoutDashboard, label: "Panel"    },
-    { href: "/panel/clientes", icon: Building2,       label: "Clientes" },
-    { href: "/panel/tiendas",  icon: Store,           label: "Tiendas"  },
-    { href: "/panel/tareas",   icon: ClipboardList,   label: "Tareas"   },
-    { href: "/panel/mercaderistas", icon: Users,      label: "Mercaderistas" },
-    { href: "/panel/mapa",     icon: Map,             label: "Mapa"     },
-    ...(canConfigure(profile?.role)
-      ? [{ href: "/panel/configuracion", icon: Settings, label: "Configuración" }]
-      : []),
-  ];
+  const navLink = (item: NavItem) => {
+    const Icon = ICONS[item.icon];
+    const active = isActive(item, pathname);
+    return (
+      <Link key={item.href} href={item.href} className={`sidebar-nav-item ${active ? "active" : ""}`}
+        aria-current={active ? "page" : undefined} aria-label={collapsed ? item.label : undefined} data-tip={item.label}>
+        <Icon size={20} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+        <span className="sidebar-label">{item.label}</span>
+      </Link>
+    );
+  };
 
-  const isActive = (href: string) =>
-    href === "/panel" ? pathname === "/panel" : pathname === href || pathname.startsWith(href + "/");
-  const bottomItems = BOTTOM_PRIMARY
-    .map((href) => navItems.find((i) => i.href === href))
-    .filter((i): i is (typeof navItems)[number] => !!i);
-  const moreItems = navItems.filter((i) => !BOTTOM_PRIMARY.includes(i.href));
-  const moreActive = moreItems.some((i) => isActive(i.href));
+  const { primary, more } = bottomNav(perms);
+  const moreActive = more.some((i) => isActive(i, pathname));
 
-  const dateStr = new Date().toLocaleDateString("es-VE", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+  const dateStr = new Date().toLocaleDateString("es-VE", { weekday: "short", day: "numeric", month: "short" });
+
+  // El mercaderista trabaja desde la app: el hub no le muestra el panel.
+  if (perms.type === "mercaderista") return <CuentaDeCampo onLogout={handleLogout} />;
 
   return (
     <div className="app-shell">
       {/* ── SIDEBAR (desktop only) ── */}
-      <aside className="sidebar">
+      <aside className={`sidebar${collapsed ? " collapsed" : ""}${ready ? " sidebar-ready" : ""}`} aria-label="Menú principal"
+        onMouseOver={showTip} onFocus={showTip} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}>
         <div className="sidebar-logo">
           <Image src="/pb_logo.png" alt="Ponce & Benzo" width={120} height={60} style={{ objectFit: "contain" }} />
         </div>
 
-        <div className="sidebar-section-label">{roleLabel(profile?.role ?? "")}</div>
-
-        <nav className="sidebar-nav">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.href === "/panel"
-                ? pathname === "/panel"
-                : pathname === item.href || pathname.startsWith(item.href + "/");
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`sidebar-nav-item ${active ? "active" : ""}`}
-              >
-                <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav className="sidebar-nav" aria-label="Secciones">
+          {visibleNavGroups(perms).map((g, i) => (
+            <div key={g.label ?? `g${i}`} className="sidebar-group" role="group" aria-label={g.label ?? undefined}>
+              {g.label && <div className="sidebar-group-label" aria-hidden="true"><span className="sidebar-label">{g.label}</span></div>}
+              {g.items.map(navLink)}
+            </div>
+          ))}
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-date">{dateStr}</div>
-          <button
-            className="sidebar-nav-item"
-            style={{ width: "100%", border: "none", cursor: "pointer", background: "transparent" }}
-            onClick={handleLogout}
-          >
-            <LogOut size={18} strokeWidth={1.8} />
-            Cerrar sesión
+          {canConfig && navLink(CONFIG_ITEM)}
+          <button type="button" className="sidebar-nav-item" onClick={toggleSidebar}
+            aria-expanded={!collapsed} aria-label={collapsed ? "Expandir menú" : "Contraer menú"} data-tip="Expandir menú">
+            {collapsed
+              ? <PanelLeftOpen size={20} strokeWidth={1.8} aria-hidden="true" />
+              : <PanelLeftClose size={20} strokeWidth={1.8} aria-hidden="true" />}
+            <span className="sidebar-label">Contraer menú</span>
           </button>
+          <div className="sidebar-user">
+            <span className="sidebar-avatar" aria-hidden="true">{initials(profile?.full_name)}</span>
+            <span className="sidebar-label sidebar-user-name">
+              {profile?.full_name}
+              <small>{perms.type ? ACCOUNT_LABEL[perms.type] : ""}</small>
+            </span>
+            <button type="button" className="sidebar-logout" onClick={() => setCambiarPw(true)} aria-label="Cambiar contraseña" data-tip="Cambiar contraseña">
+              <KeyRound size={16} aria-hidden="true" />
+            </button>
+            <button type="button" className="sidebar-logout" onClick={handleLogout} aria-label="Cerrar sesión" data-tip="Cerrar sesión">
+              <LogOut size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </aside>
+      {tip && collapsed && (
+        <div className="sidebar-tip" role="tooltip" style={{ top: tip.top, left: tip.left }}>{tip.text}</div>
+      )}
 
       {/* ── MAIN WRAPPER ── */}
       <div className="main-wrapper">
@@ -147,25 +184,25 @@ export default function PanelLayout({
             <Image src="/pb_logo.png" alt="Ponce & Benzo" width={90} height={44} style={{ objectFit: "contain" }} />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", fontWeight: 500 }}>
-              {dateStr}
-            </span>
+            <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", fontWeight: 500 }}>{dateStr}</span>
+            <button
+              type="button"
+              onClick={() => setCambiarPw(true)}
+              aria-label="Cambiar contraseña"
+              style={{
+                background: "var(--bg-elevated)", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)",
+                padding: "6px 8px", color: "var(--text-secondary)", cursor: "pointer", display: "flex", alignItems: "center",
+              }}
+            >
+              <KeyRound size={13} />
+            </button>
             <button
               onClick={handleLogout}
               aria-label="Cerrar sesión"
               style={{
-                background: "var(--bg-elevated)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-sm)",
-                padding: "6px 12px",
-                fontSize: "var(--text-xs)",
-                color: "var(--text-secondary)",
-                cursor: "pointer",
-                fontFamily: "inherit",
-                fontWeight: 500,
-                display: "flex",
-                alignItems: "center",
-                gap: "5px",
+                background: "var(--bg-elevated)", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)",
+                padding: "6px 12px", fontSize: "var(--text-xs)", color: "var(--text-secondary)", cursor: "pointer",
+                fontFamily: "inherit", fontWeight: 500, display: "flex", alignItems: "center", gap: "5px",
               }}
             >
               <LogOut size={13} />
@@ -174,37 +211,26 @@ export default function PanelLayout({
           </div>
         </header>
 
-        {/* Page Content with transition */}
         <PageTransition>
-          <main className="main-content">{children}</main>
+          {/* Mientras redirige, la página sin acceso no se monta (ni dispara consultas). */}
+          <main className="main-content">{profile && !allowed ? null : children}</main>
         </PageTransition>
 
         {/* Bottom Navigation (mobile only) */}
         <nav className="bottom-nav" aria-label="Secciones">
-          {bottomItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
+          {primary.map((item) => {
+            const Icon = ICONS[item.icon];
+            const active = isActive(item, pathname);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`nav-item ${active ? "active" : ""}`}
-                aria-current={active ? "page" : undefined}
-              >
+              <Link key={item.href} href={item.href} className={`nav-item ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
                 <Icon size={22} strokeWidth={active ? 2.2 : 1.8} />
                 <span className="nav-label">{item.label}</span>
               </Link>
             );
           })}
-          {moreItems.length > 0 && (
-            <button
-              type="button"
-              className={`nav-item ${moreActive ? "active" : ""}`}
-              aria-haspopup="dialog"
-              aria-expanded={moreOpen}
-              onClick={() => setMoreOpen(true)}
-              style={{ fontFamily: "inherit" }}
-            >
+          {more.length > 0 && (
+            <button type="button" className={`nav-item ${moreActive ? "active" : ""}`} aria-haspopup="dialog"
+              aria-expanded={moreOpen} onClick={() => setMoreOpen(true)} style={{ fontFamily: "inherit" }}>
               <MoreHorizontal size={22} strokeWidth={moreActive ? 2.2 : 1.8} />
               <span className="nav-label">Más</span>
             </button>
@@ -213,17 +239,12 @@ export default function PanelLayout({
 
         <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)}>
           <nav aria-label="Más secciones">
-            {moreItems.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item.href);
+            {more.map((item) => {
+              const Icon = ICONS[item.icon];
+              const active = isActive(item, pathname);
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`sheet-link ${active ? "active" : ""}`}
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => setMoreOpen(false)}
-                >
+                <Link key={item.href} href={item.href} className={`sheet-link ${active ? "active" : ""}`}
+                  aria-current={active ? "page" : undefined} onClick={() => setMoreOpen(false)}>
                   <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
                   {item.label}
                 </Link>
@@ -232,6 +253,7 @@ export default function PanelLayout({
           </nav>
         </MoreSheet>
       </div>
+      {cambiarPw && <CambiarPassword onClose={() => setCambiarPw(false)} />}
     </div>
   );
 }
