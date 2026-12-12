@@ -16,7 +16,9 @@ Este documento almacena las preguntas por resolver, datos necesarios por parte d
 ## 🔐 CRM Fase 2: permisos por área, pipeline y Hoy (2026-12-09)
 
 Código listo en `feat/crm-fase1` (`3e51b7f..803f3d9`), sin aplicar ni publicar. Ver [[decisiones/ADR-020-Permisos-Por-Area|ADR-020]] y [[logs/Log-2026-12-09|Log 2026-12-09]]. **Orden obligatorio, cada paso con OK de Sebastián:**
-- [ ] Publicar la OTA (pestaña Hoy) y confirmar en la vista de versiones que el colaborador y la cuenta de prueba ya la tienen instalada.
+- [x] OTA publicada el 2026-12-12 (update `01a26b6d-9e2a-70db-b470-aad10366ba0e`, runtime 1.4.0). Se verifica con `sessions.ota_update_id`, porque `app_version` no cambia con una OTA.
+- [ ] Confirmar que la cuenta de prueba de Sebastián abre una jornada con el update nuevo (hay que abrir la app dos veces: una para descargar y otra para aplicar).
+- [ ] **Colaborador:** su teléfono tiene el APK 1.3.1 (última jornada el 26-oct), así que la OTA no le llega. Antes de 01a, o se le instala el APK 1.4.x o se acepta que pierde el reporte suelto hasta instalarlo.
 - [ ] Comparar `fn_clientes_resumen` y `fn_deals_before_write` de producción contra el repo.
 - [ ] Aplicar `2026-12-09-fase2-01a/01b/01c` y correr `tools/check_fase2_01.sql`.
 - [ ] Cargar `SUPABASE_SERVICE_ROLE_KEY` en Vercel.
