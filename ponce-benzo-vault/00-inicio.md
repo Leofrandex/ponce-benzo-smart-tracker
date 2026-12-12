@@ -5,7 +5,7 @@ tags:
   - home
   - moc
   - ponce-benzo
-updated: 2026-11-19
+updated: 2026-12-12
 ---
 
 # Ponce & Benzo (Ponzivenzo Smart Tracker) — Inicio
@@ -16,7 +16,12 @@ updated: 2026-11-19
 ## Qué es
 App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (check-in con foto y GPS, modo offline) y un **hub** web de supervisión (dashboard, tareas, mapa, clientes; en `https://ponce-benzo.oitove.com` desde el 11-nov) que ahora suma un **pipeline de ventas (CRM)**. Stack: hub en Next.js (`hub/`), app móvil en Expo (`mobile/`), Supabase con PostGIS. Detalle: [[resumen/Resumen General|Resumen General]].
 
-## Último estado (2026-12-09, rama `feat/crm-fase1`)
+## Último estado (2026-12-12, `master`)
+- **CRM Fase 2 en producción:** OTA de la pestaña Hoy, migraciones 01a/01b/01c, clave de servicio en Vercel y hub nuevo (`d9ab1ec`, READY). Ver [[logs/Log-2026-12-12|Log 2026-12-12]].
+- Falta: smoke de Sebastián y la fase 2 de permisos (RLS por área) antes del 31-dic. También las rutas fijas de todos antes del 01-01-2027.
+- Inducción para la persona que toma el desarrollo: `docs/induccion/Induccion-Ponce-Benzo.pdf`.
+
+## Estado 2026-12-09 (rama `feat/crm-fase1`)
 - CRM Fase 2 construida y revisada, **sin aplicar ni publicar**: usuarios y permisos por área, editor del pipeline, cambiar contraseña y pestaña Hoy. Ver [[decisiones/ADR-020-Permisos-Por-Area|ADR-020]] y [[logs/Log-2026-12-09|Log 2026-12-09]].
 - Salida en orden obligatorio (ver [[pendientes/Pendientes|Pendientes]]): OTA instalada → migraciones 01a/01b/01c → clave en Vercel → hub.
 

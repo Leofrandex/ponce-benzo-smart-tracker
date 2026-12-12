@@ -14,6 +14,7 @@ Este documento es el índice principal de todos los logs de sesión de desarroll
 
 | Fecha | Sesión / Log | Resumen de Cambios | Estado |
 | :--- | :--- | :--- | :--- |
+| 2026-12-12 | [[logs/Log-2026-12-12\|Log-2026-12-12 (Fase 2 CRM en producción e inducción)]] | OTA de Hoy, migraciones 01a/01b/01c aplicadas y verificadas, clave en Vercel, merge a `master` (`d9ab1ec`) y deploy READY. PDF de inducción para la persona nueva. | Smoke de Sebastián; fase 2 de RLS antes del 31-dic. |
 | 2026-12-09 | [[logs/Log-2026-12-09\|Log-2026-12-09 (permisos por área, pipeline y Hoy)]] | Fase 2 CRM: código de la fase 1 de permisos (3 tipos de cuenta, áreas, clientes asignados), editor del pipeline, alta de usuarios desde el hub y pestaña Hoy en la app. ADR-020. | Sin aplicar ni publicar: OTA → migraciones → hub, con OK de Sebastián. Luego fase 2 (RLS por área). |
 | 2026-11-17 | [[logs/Log-2026-11-17\|Log-2026-11-17 (editor: semana en curso)]] | El editor de rutas permite editar la semana en curso (lun–jue); los cambios rigen desde mañana y hoy queda fijo. | Publicado (`6c9df97`). Falta probarlo como admin en producción. |
 | 2026-11-12 | [[logs/Log-2026-11-12-sucursales\|Log-2026-11-12 (sucursales nuevas y editor de rutas)]] | Editor de rutas semana a semana publicado. Sucursales nuevas unida con `master` sobre el motor nuevo de fotos, migración aplicada (7/7), hub y OTA publicados. Capturar GPS como botón a la derecha con diálogo de la app. | Probar en teléfono; avisar a mercaderistas y a Diego; confirmar el concurso del 15-nov. |
