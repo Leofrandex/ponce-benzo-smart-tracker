@@ -68,10 +68,14 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
   const routeId = useRef<string | null>(null);
   const stopWatchRef = useRef<null | (() => void)>(null);
   const startingRef = useRef(false); // guard de re-entrada para no crear sesiones duplicadas
+  // Día local con el que se cargó la ruta. Si la app queda abierta de un día para otro,
+  // la ruta de ayer seguía en pantalla y "Empezar Ruta" abría la jornada con ella.
+  const loadedDayRef = useRef<string | null>(null);
   const { flushNow, refreshCount } = useSyncCtx();
 
   const loadRoute = useCallback(async () => {
     if (!user) return;
+    loadedDayRef.current = localDay(new Date());
     setRouteLoading(true);
     setRouteError(null);
     try {
@@ -134,6 +138,7 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
   // Derive session state from SQLite via sessionStore
   const deriveState = useCallback(async () => {
     if (!user) return;
+    if (loadedDayRef.current && loadedDayRef.current !== localDay(new Date())) await loadRoute();
     let state: 'NONE' | 'ACTIVE' | 'ENDED' = 'NONE';
     let session: Awaited<ReturnType<typeof resolveToday>>['session'] = null;
     let db: Awaited<ReturnType<typeof getDb>>;
@@ -169,7 +174,7 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
         console.warn('[route] no se pudo reanudar el tracking:', (e as { message?: string })?.message ?? e);
       }
     }
-  }, [user]);
+  }, [user, loadRoute]);
 
   useEffect(() => {
     deriveState();
@@ -179,10 +184,13 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
   // Watchdog: when returning to foreground, reassure background tracking is running
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active' && user) ensureTracking(user.id);
+      if (s !== 'active' || !user) return;
+      ensureTracking(user.id);
+      // Nuevo día con la app en memoria: recargar ruta y jornada.
+      if (loadedDayRef.current && loadedDayRef.current !== localDay(new Date())) deriveState();
     });
     return () => sub.remove();
-  }, [user]);
+  }, [user, deriveState]);
 
   async function startSession() {
     // Guard de re-entrada: ignora toques repetidos / re-renders mientras ya se
