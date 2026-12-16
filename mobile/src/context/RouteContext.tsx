@@ -276,24 +276,25 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
 
     const db = await getDb();
     const existing = await resolveToday(db, user.id);
+    const perms = await requestPermissions();
+    if (!perms.foreground) { setGpsState('error'); throw new Error('sin permiso de ubicacion'); }
+    // Fix rápido (Balanced) en cada reporte suelto: dentro de una tienda el watch de alta
+    // precisión puede no dar lectura nunca, y el reporte quedaba trabado en "GPS requerido".
+    const pos = await withTimeout(
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 3000, null,
+    );
+    const lat = pos?.coords.latitude ?? null, lng = pos?.coords.longitude ?? null;
     if (existing.state !== 'ACTIVE') {
-      const perms = await requestPermissions();
-      if (!perms.foreground) { setGpsState('error'); throw new Error('sin permiso de ubicacion'); }
       // Un servicio de fondo sobrante (ruta de ayer sin cerrar o version anterior) seguiria
       // generando pings a nombre de esta jornada suelta, que no debe tener GPS de fondo.
       await stopBackground().catch(() => {});
-      let lat: number | null = null, lng: number | null = null;
-      const pos = await withTimeout(
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 3000, null,
-      );
-      if (pos) { lat = pos.coords.latitude; lng = pos.coords.longitude; }
       await ssStart(db, { userId: user.id, routeId: routeIdSpecial, startLat: lat, startLng: lng, appVersion: APP_VERSION, otaId: OTA_ID, adhoc: true });
-      if (lat != null) setCurrentLocation({ lat, lng: lng! });
       setSessionActive(true);
       setSessionEnded(false);
     }
 
-    setGpsState('searching');
+    if (lat != null && lng != null) setCurrentLocation({ lat, lng });
+    setGpsState(lat != null ? 'found' : 'searching');
     stopWatchRef.current?.();
     stopWatchRef.current = await startTracking(({ lat: a, lng: b }) => {
       setCurrentLocation({ lat: a, lng: b });
