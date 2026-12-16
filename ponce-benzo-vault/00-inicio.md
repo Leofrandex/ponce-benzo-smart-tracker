@@ -5,7 +5,7 @@ tags:
   - home
   - moc
   - ponce-benzo
-updated: 2026-12-12
+updated: 2026-12-16
 ---
 
 # Ponce & Benzo (Ponzivenzo Smart Tracker) — Inicio
@@ -16,7 +16,10 @@ updated: 2026-12-12
 ## Qué es
 App de control de rutas para los mercaderistas de campo de **Ponce & Benzo** (check-in con foto y GPS, modo offline) y un **hub** web de supervisión (dashboard, tareas, mapa, clientes; en `https://ponce-benzo.oitove.com` desde el 11-nov) que ahora suma un **pipeline de ventas (CRM)**. Stack: hub en Next.js (`hub/`), app móvil en Expo (`mobile/`), Supabase con PostGIS. Detalle: [[resumen/Resumen General|Resumen General]].
 
-## Último estado (2026-12-12, `master`)
+## Último estado (2026-12-16, `master`)
+- **Incidente de campo (Daniel Villegas):** ruta que aparecía finalizada ([[bugs/Registro de Bugs|BUG-041]]) y GPS trabado en reporte suelto (BUG-042). Corregidos y publicados por OTA (`d08f3c47`, `10eac38f`); reporte suelto activado a Daniel. Ver [[logs/Log-2026-12-16|Log 2026-12-16]].
+
+## Estado 2026-12-12 (`master`)
 - **CRM Fase 2 en producción:** OTA de la pestaña Hoy, migraciones 01a/01b/01c, clave de servicio en Vercel y hub nuevo (`d9ab1ec`, READY). Ver [[logs/Log-2026-12-12|Log 2026-12-12]].
 - Falta: smoke de Sebastián y la fase 2 de permisos (RLS por área) antes del 31-dic. También las rutas fijas de todos antes del 01-01-2027.
 - Inducción para la persona que toma el desarrollo: `docs/induccion/Induccion-Ponce-Benzo.pdf`.
