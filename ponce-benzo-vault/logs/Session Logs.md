@@ -14,6 +14,7 @@ Este documento es el índice principal de todos los logs de sesión de desarroll
 
 | Fecha | Sesión / Log | Resumen de Cambios | Estado |
 | :--- | :--- | :--- | :--- |
+| 2026-12-17 | [[logs/Log-2026-12-17\|Log-2026-12-17 (BUG-043 ruta de ayer sin conexión)]] | Copia guardada de la ruta de otro día ya no se usa sin conexión; fix `7fb3f95`, OTA `75026c61`. | Corregir `route_id` de la sesión de Daniel al finalizar; verificar el 18/12. |
 | 2026-12-16 | [[logs/Log-2026-12-16\|Log-2026-12-16 (BUG-041 ruta vieja en la mañana)]] | Diagnóstico de la ruta "finalizada" de Daniel Peraza Villegas; fix en `RouteContext.tsx` (`e39980d`), OTA `d08f3c47` en `preview`; reporte suelto activado a Daniel. BUG-042: GPS del reporte suelto trabado en tienda, fix `09b30a4`, OTA `10eac38f`. | Revocar reporte suelto a Daniel si aplica; verificar su jornada de mañana. |
 | 2026-12-12 | [[logs/Log-2026-12-12\|Log-2026-12-12 (Fase 2 CRM en producción e inducción)]] | OTA de Hoy, migraciones 01a/01b/01c aplicadas y verificadas, clave en Vercel, merge a `master` (`d9ab1ec`) y deploy READY. PDF de inducción para la persona nueva. | Smoke de Sebastián; fase 2 de RLS antes del 31-dic. |
 | 2026-12-09 | [[logs/Log-2026-12-09\|Log-2026-12-09 (permisos por área, pipeline y Hoy)]] | Fase 2 CRM: código de la fase 1 de permisos (3 tipos de cuenta, áreas, clientes asignados), editor del pipeline, alta de usuarios desde el hub y pestaña Hoy en la app. ADR-020. | Sin aplicar ni publicar: OTA → migraciones → hub, con OK de Sebastián. Luego fase 2 (RLS por área). |
