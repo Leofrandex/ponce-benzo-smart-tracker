@@ -19,13 +19,19 @@ export type OnlineResult =
 export type RouteLoad =
   | { source: 'online'; route_id: string; route_date: string; stores: Store[] }
   | { source: 'cache'; route_id: string; route_date: string; stores: Store[] }
-  | { source: 'error' };
+  | { source: 'error' }
+  | { source: 'stale' }; // offline y la copia guardada es de otro día
 
-/** Puro: network-first con fallback a caché. Online gana; si falla, caché; si no hay, error. */
-export function resolveRouteLoad(online: OnlineResult, cached: RouteSnapshot | null): RouteLoad {
+/**
+ * Puro: network-first con fallback a caché. Online gana; si falla, caché SOLO si es de
+ * `today` (día local YYYY-MM-DD): offline a primera hora, la copia de ayer abría la
+ * jornada con la ruta de ayer (BUG-043). Sin copia, error.
+ */
+export function resolveRouteLoad(online: OnlineResult, cached: RouteSnapshot | null, today: string): RouteLoad {
   if (online.ok) {
     return { source: 'online', route_id: online.route_id, route_date: online.route_date, stores: online.stores };
   }
+  if (cached && cached.route_date !== today) return { source: 'stale' };
   if (cached) {
     return { source: 'cache', route_id: cached.route_id, route_date: cached.route_date, stores: cached.stores };
   }

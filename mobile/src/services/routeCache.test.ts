@@ -35,7 +35,7 @@ const snapshot: RouteSnapshot = {
 test('resolveRouteLoad: online ok → usa online y señala cachear', () => {
   const r = resolveRouteLoad(
     { ok: true, route_id: 'r1', route_date: '2026-07-05', stores: [makeStore('s1')] },
-    null,
+    null, '2026-07-05',
   );
   assert.equal(r.source, 'online');
   assert.equal(r.route_id, 'r1');
@@ -43,8 +43,13 @@ test('resolveRouteLoad: online ok → usa online y señala cachear', () => {
   assert.equal(r.stores.length, 1);
 });
 
+test('resolveRouteLoad: offline con caché de OTRO día → stale, nunca la ruta de ayer (BUG-043)', () => {
+  const r = resolveRouteLoad({ ok: false }, snapshot, '2026-07-06');
+  assert.equal(r.source, 'stale');
+});
+
 test('resolveRouteLoad: offline con caché → usa caché', () => {
-  const r = resolveRouteLoad({ ok: false }, snapshot);
+  const r = resolveRouteLoad({ ok: false }, snapshot, '2026-07-05');
   assert.equal(r.source, 'cache');
   assert.equal(r.route_id, 'r1');
   assert.equal(r.route_date, '2026-07-05');
@@ -52,7 +57,7 @@ test('resolveRouteLoad: offline con caché → usa caché', () => {
 });
 
 test('resolveRouteLoad: offline sin caché → error', () => {
-  const r = resolveRouteLoad({ ok: false }, null);
+  const r = resolveRouteLoad({ ok: false }, null, '2026-07-05');
   assert.equal(r.source, 'error');
 });
 

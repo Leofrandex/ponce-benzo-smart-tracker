@@ -98,11 +98,17 @@ export function RouteProvider({ children }: { children: React.ReactNode }) {
       // 2) Fallback a caché sólo si el online falló (offline / red caída).
       const db = await getDb();
       const cached = online.ok ? null : await loadRouteSnapshot(db, user.id);
-      const result = resolveRouteLoad(online, cached);
-      await logEvent(db, result.source === 'error' ? 'warn' : 'info', 'route_load', result.source, user.id);
+      const result = resolveRouteLoad(online, cached, localDay(new Date()));
+      const failed = result.source === 'error' || result.source === 'stale';
+      await logEvent(db, failed ? 'warn' : 'info', 'route_load', result.source, user.id);
 
-      if (result.source === 'error') {
-        setRouteError('No se pudo cargar la ruta y no hay copia guardada. Conéctate al menos una vez.');
+      if (failed) {
+        // Sin ruta válida: no dejar en pantalla (ni en routeId) la de una carga anterior.
+        routeId.current = null;
+        setRouteItems([]);
+        setRouteError(result.source === 'stale'
+          ? 'Sin conexión: la ruta de hoy todavía no está en el teléfono. Conéctate y toca Reintentar.'
+          : 'No se pudo cargar la ruta y no hay copia guardada. Conéctate al menos una vez.');
         setRouteFromCache(false);
         return;
       }
